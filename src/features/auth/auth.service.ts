@@ -1,3 +1,4 @@
+import { fetch } from "expo/fetch";
 import { z } from "zod";
 
 import { supabase } from "~/app/_layout";
@@ -107,6 +108,19 @@ export async function resetPassword({
   if (error) {
     throw new Error(error.message);
   }
+}
+
+export async function deleteAccount() {
+  const server = process.env.EXPO_PUBLIC_RECIPE_SERVER_URL;
+  if (!server) throw new Error("The account server is not configured.");
+  const session = await getSession();
+  const response = await fetch(`${server.replace(/\/$/, "")}/account`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${session.access_token}` },
+  });
+  if (response.status !== 204) throw new Error("Could not delete account.");
+  await supabase.auth.signOut({ scope: "local" });
+  queryClient.clear();
 }
 
 export async function signOut() {

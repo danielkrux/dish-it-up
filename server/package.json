@@ -1,0 +1,21 @@
+{
+  "name": "dish-it-up-importer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
+    "hono": "^4.10.0",
+    "html-entities": "^2.5.2",
+    "ipaddr.js": "^2.2.0",
+    "node-html-parser": "^7.0.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.23",
+    "typescript": "^5.9.2"
+  }
+}

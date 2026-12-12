@@ -52,6 +52,7 @@ Next create a `.env` file in the root with the following:
 ```
 EXPO_PUBLIC_SUPABASE_URL=YOUR_SUPABASE_PROJECT_URL
 EXPO_PUBLIC_SUPABASE_KEY=YOUR_SUPABASE_PROJECT_KEY
+EXPO_PUBLIC_RECIPE_SERVER_URL=http://localhost:3000
 ```
 
 Now you are ready to run the app, run the following commands:
@@ -60,6 +61,68 @@ Now you are ready to run the app, run the following commands:
 2. `bun generate` - generate types based on supabase tables
 3. `bun prebuild --clean` - generate native directories (/ios and /android)
 4. `bun ios` or `bun android` - run app
+
+### Recipe importer and account deletion
+
+The [Hono server](server/src/index.ts) runs on Bun. The importer works without
+credentials. Supabase still provides Auth, Postgres and Storage. Neither endpoint
+requires Supabase Edge Functions.
+
+For account deletion, run [account_recipe_images.sql](supabase/account_recipe_images.sql)
+in the Supabase SQL editor after the base schema. Set `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` on the server only (`server/.env` locally). Use the same
+project as the app. Never put the service role key in an `EXPO_PUBLIC_` variable.
+
+`DELETE /account` takes the signed-in user's bearer token, not a user ID. It
+verifies the user with Supabase Auth, removes their owned `recipe-images` files,
+then deletes the Auth user (related database rows cascade). Success returns 204.
+Storage deletion is not transactional: a failed attempt can already have removed
+some images. Test with a disposable account before rollout.
+
+```sh
+cd server
+bun install --frozen-lockfile
+bun run check
+bun test
+bun run dev
+```
+
+Use `bun run start` for production (`PORT` defaults to 3000). `GET /health`
+checks readiness. `GET /recipe-parser?url=<encoded URL>` accepts anonymous
+requests. It reads public HTML or JSON-LD (5 MiB, 10 seconds,
+up to five redirects), falling back to Recipe Microdata and page metadata.
+Failures return `{ "error": { "code": "...", "message": "..." } }`.
+`SOURCE_DENIED` means the source returned HTTP 403 before parsing. If you
+have a saved HTML or JSON-LD copy, you can test extraction offline from
+`server/` without sending the file to the server:
+
+```sh
+bun -e 'import { parseRecipe } from "./src/recipe-parser/parse"; console.log(JSON.stringify(parseRecipe(await Bun.stdin.text(), process.argv[1]), null, 2))' 'https://example.org/recipe' < recipe.html
+```
+
+Set `EXPO_PUBLIC_RECIPE_SERVER_URL` to a device-reachable origin (not localhost
+on a physical phone), then restart Expo. For rollout, deploy the server behind
+HTTPS first and set the production origin before building the app. Retire the old
+`delete-account` Edge Function in Supabase; removing local files does not undeploy
+it. Retire `recipe-parser` once older clients have migrated.
+
+### Deploy the API to Fly.io
+
+Fly.io is usage-based. From `server/`, sign in with `fly auth login`. Choose a
+unique app name in `fly.toml` and use the same name when creating the app:
+
+```sh
+fly apps create dish-it-up-api
+fly config validate
+fly secrets import --stage < .env
+fly deploy --ha=false
+curl --fail https://dish-it-up-api.fly.dev/health
+```
+
+Use a server `.env` containing only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+Apply the account SQL above and set `EXPO_PUBLIC_RECIPE_SERVER_URL` in the Expo
+app to the deployed HTTPS origin. The single Machine stops when idle and starts
+on demand. Stopping does not eliminate all charges.
 
 ### Can't build app 'ShareExtension.appex' not found:
 

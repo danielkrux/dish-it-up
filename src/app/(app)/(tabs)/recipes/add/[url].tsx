@@ -23,29 +23,27 @@ import { isValidUrl } from "~/utils/url";
 
 export default function AddRecipeConfirmScreen() {
   const { mutate } = useCreateRecipe();
-  const { url: urlParam } = useLocalSearchParams();
+  const { url } = useLocalSearchParams<{ url: string }>();
   const statusBarHeight = StatusBar.currentHeight;
 
   const router = useRouter();
-  const url = decodeURIComponent(urlParam as string);
-
   const urlValid = isValidUrl(url);
 
-  const { data, isError, isLoading } = useQuery(
+  const { data, error, isError, isLoading } = useQuery(
     ["parse-recipe", url],
-    () => parseRecipe(url as string),
+    ({ signal }) => parseRecipe(url, signal),
     {
       enabled: urlValid,
       retry: false,
     },
   );
 
-  if (isError) {
+  if (!urlValid || isError) {
     return (
       <View className="flex-1 justify-center items-center max-w-xl mx-auto w-full h-screen">
         <Icon name="CircleAlert" size={48} />
         <Text className="mb-6 mt-6" type="body">
-          Something went wrong importing the recipe
+          {error instanceof Error ? error.message : "Please enter a valid recipe URL."}
         </Text>
         <Button className="self-center" onPress={() => router.back()}>
           Go back

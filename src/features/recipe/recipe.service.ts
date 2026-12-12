@@ -1,24 +1,44 @@
 import { decode } from "base64-arraybuffer";
+import { fetch as fetchRecipe } from "expo/fetch";
+import { z } from "zod";
 import type { Tables } from "../../../supabase/database.types";
 import { supabase } from "~/app/_layout";
 import type { TableUpdate } from "~/clients/supabase";
 import { isTruthy } from "~/utils/typescript";
 import { getSession } from "../auth/auth.service";
-import type { Recipe, RecipeCreate, RecipeUpdate } from "./recipe.types";
+import type { RecipeCreate, RecipeUpdate } from "./recipe.types";
 import { parseIngredients, splitImagesByLocalAndRemote } from "./recipe.utils";
 
-export async function parseRecipe(url: string): Promise<Recipe | null> {
-  const result = await supabase.functions.invoke<Recipe>(
-    `recipe-parser?url=${encodeURI(url)}`,
-    { method: "GET" }
+const importedRecipe = z.object({
+  name: z.string().min(1),
+  description: z.string().nullable(),
+  ingredients: z.array(z.object({ name: z.string() })).min(1),
+  instructions: z.array(z.string()),
+  images: z.array(z.string()),
+  recipe_yield: z.string().nullable(),
+  total_time: z.string().nullable(),
+  source_url: z.string(),
+});
+
+export async function parseRecipe(url: string, signal?: AbortSignal): Promise<RecipeCreate> {
+  const server = process.env.EXPO_PUBLIC_RECIPE_SERVER_URL;
+  if (!server) throw new Error("The recipe importer is not configured.");
+  const response = await fetchRecipe(
+    `${server.replace(/\/$/, "")}/recipe-parser?url=${encodeURIComponent(url)}`,
+    { signal }
   );
-
-  if (result.error) {
-    console.error(result.error.message);
-    throw new Error(result.error.message);
+  const body: unknown = await response.json();
+  if (!response.ok) {
+    const failure = z.object({ error: z.object({ message: z.string() }) }).safeParse(body);
+    throw new Error(failure.success ? failure.data.error.message : "Could not import the recipe.");
   }
-
-  return result.data;
+  const result = importedRecipe.safeParse(body);
+  if (!result.success) throw new Error("The imported recipe is incomplete.");
+  return {
+    ...result.data,
+    categories: [],
+    ingredients: result.data.ingredients.map(({ name }, order) => ({ name, order })),
+  };
 }
 
 async function uploadRecipeImages(
