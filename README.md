@@ -62,57 +62,62 @@ Now you are ready to run the app, run the following commands:
 3. `bun prebuild --clean` - generate native directories (/ios and /android)
 4. `bun ios` or `bun android` - run app
 
-### API server (account deletion & recipe import proxy)
+### API server (Dokploy + Postgres 18 + Drizzle + Better Auth)
 
-The [Hono server](server/src/index.ts) runs on Bun and handles account deletion,
-health checks, and proxying recipe imports to the internal `recipe-parser`
-service (`RECIPE_PARSER_URL`, defaulting to `http://recipeparser-api-nriatg:3000`
-on `dokploy-network`). Supabase still provides Auth, Postgres and Storage.
-Account deletion does not require Supabase Edge Functions.
+The [Hono server](server/src/index.ts) runs on Bun and replaces Supabase completely:
 
-For account deletion, run [account_recipe_images.sql](supabase/account_recipe_images.sql)
-in the Supabase SQL editor after the base schema. Set `SUPABASE_URL` and
-`SUPABASE_SERVICE_ROLE_KEY` on the server only (`server/.env` locally). Use the same
-project as the app. Never put the service role key in an `EXPO_PUBLIC_` variable.
+- **Database**: Dokploy-managed PostgreSQL 18 (`db`) with Drizzle ORM and automatic migrations on boot (`bun run db:migrate && bun run start`).
+- **Auth**: Better Auth (`@better-auth/expo`) with Argon2id hashing for new passwords and bcrypt verification for migrated Supabase passwords (no forced resets). Email verification is skipped; password resets are sent via Resend.
+- **Endpoints**:
+  - `GET /health` (checks DB `SELECT 1`)
+  - `ALL /api/auth/*` (Better Auth sign-up, sign-in, sign-out, password reset)
+  - `GET/POST/PUT/DELETE /api/recipes`, `POST /api/recipes/:id/logs`, `GET /api/recipes/parse?url=...`
+  - `GET/POST/PATCH/DELETE /api/categories`
+  - `GET/POST/PATCH/DELETE /api/meal-plans`
+  - `GET/POST/PATCH/DELETE /api/grocery-items`
+  - `DELETE /api/account`
+  - `GET /recipe-parser?url=<encoded URL>` (temporary legacy unauthenticated proxy kept during rollout for v1.4.0)
 
-`DELETE /account` takes the signed-in user's bearer token, not a user ID. It
-verifies the user with Supabase Auth, removes their owned `recipe-images` files,
-then deletes the Auth user (related database rows cascade). Success returns 204.
-Storage deletion is not transactional: a failed attempt can already have removed
-some images. Test with a disposable account before rollout.
+Required server environment variables on Dokploy (`dishitup/api`):
 
-`GET /recipe-parser?url=<encoded URL>` proxies to the internal `recipe-parser`
-service so it does not need to be exposed publicly.
+- `DATABASE_URL` (internal Dokploy network Postgres URL)
+- `BETTER_AUTH_SECRET` (32+ random characters)
+- `BETTER_AUTH_URL` (`https://api.dishitup.app`)
+- `RESEND_API_KEY` (for password reset emails)
+- Optional: `EMAIL_FROM` (default `Dish It Up <noreply@dishitup.app>`), `TRUSTED_ORIGINS` (default `dishitup://,exp://`), `RECIPE_PARSER_URL` (default `http://recipeparser-api-nriatg:3000`), `PORT` (default `3000`)
 
 ```sh
 cd server
 bun install --frozen-lockfile
+bun run db:generate
 bun run typecheck
 bun test
 bun run dev
 ```
 
-Use `bun run start` for production (`PORT` defaults to 3000). `GET /health`
-checks readiness. Set `EXPO_PUBLIC_API_URL` to the API server origin (use a
-device-reachable URL, not localhost on a physical phone), then restart Expo.
-For rollout, deploy the server behind HTTPS first and set the production origin
-before building the app. Retire the old `delete-account` Edge Function in
-Supabase; removing local files does not undeploy it.
+### Migrating data from Supabase
+
+Audit first (read-only), then run the idempotent migration script:
+
+```sh
+cd server
+SUPABASE_DB_URL="postgres://..." bun run migrate:supabase -- --dry-run
+SUPABASE_DB_URL="postgres://..." DATABASE_URL="postgres://..." bun run migrate:supabase
+```
+
+The script preserves Supabase `auth.users.id` UUIDs and bcrypt password hashes, deterministically maps legacy integer IDs to UUIDv5, deduplicates case-insensitive categories per user, parses `total_time` and `recipe_yield`, sanitizes invalid ratings, seeds initial `cook_logs` entries, and reports any `supabase.co/storage` image URLs found in `recipes.images`.
 
 ### Deploy the API with Dokploy
 
-Configure an Application in Dokploy pointing at this repository:
+Configure the existing `api` Application in Dokploy pointing at this repository:
 
 - **Build Type**: `Dockerfile`
 - **Build Path**: `/server`
 - **Dockerfile**: `server/Dockerfile`
 - **Container Port**: `3000`
 - **Health Check Path**: `/health`
-- **Environment Variables**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, optional `PORT` (default `3000`), optional `RECIPE_PARSER_URL` (default `http://recipeparser-api-nriatg:3000`)
 
-Apply the account SQL above, verify `curl --fail https://<your-api-domain>/health`,
-and set `EXPO_PUBLIC_API_URL` in the Expo app (and EAS env vars) to the deployed
-HTTPS origin.
+Verify `curl --fail https://api.dishitup.app/health`, and set `EXPO_PUBLIC_API_URL` in `.env` (and EAS env vars) to `https://api.dishitup.app`.
 
 ### Can't build app 'ShareExtension.appex' not found:
 

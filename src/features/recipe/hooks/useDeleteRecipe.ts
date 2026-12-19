@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Toast from "react-native-toast-message";
 
+import recipeKeys from "../recipe.queryKeys";
 import { deleteRecipe } from "../recipe.service";
 import type { Recipe } from "../recipe.types";
 
@@ -9,16 +10,16 @@ type Options = {
   onError?: (error: unknown) => void;
 };
 
-function useDeleteRecipe(id?: number, options?: Options) {
+function useDeleteRecipe(id?: string, options?: Options) {
   const queryClient = useQueryClient();
   const deleteRecipeMutation = useMutation({
     mutationFn: () => deleteRecipe(id),
     onMutate: async () => {
-      await queryClient.cancelQueries(["recipes"]);
-      const previousRecipes = queryClient.getQueryData<Recipe[]>(["recipes"]);
+      await queryClient.cancelQueries(recipeKeys.all);
+      const previousRecipes = queryClient.getQueryData<Recipe[]>(recipeKeys.all);
       queryClient.setQueryData(
-        ["recipes"],
-        previousRecipes?.filter((recipe: Recipe) => recipe.id !== id)
+        recipeKeys.all,
+        previousRecipes?.filter((recipe: Recipe) => recipe.id !== id),
       );
       return { previousRecipes };
     },
@@ -29,10 +30,10 @@ function useDeleteRecipe(id?: number, options?: Options) {
     onError: (error, _, context) => {
       console.error(error);
       options?.onError?.(error);
-      queryClient.setQueryData(["recipes"], context?.previousRecipes);
+      queryClient.setQueryData(recipeKeys.all, context?.previousRecipes);
     },
     onSettled: () => {
-      queryClient.invalidateQueries(["recipes"]);
+      queryClient.invalidateQueries(recipeKeys.all);
     },
   });
 

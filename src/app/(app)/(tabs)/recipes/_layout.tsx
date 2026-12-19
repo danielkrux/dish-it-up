@@ -17,7 +17,7 @@ export default function HomeTabLayout() {
 
   const params = useGlobalSearchParams<HomeSearchParams>();
   const recipeId = params.recipe;
-  const { data } = useFetchRecipe(Number(recipeId));
+  const { data } = useFetchRecipe(recipeId);
 
   return (
     <View className="flex-1 flex-row">
@@ -113,15 +113,15 @@ export default function HomeTabLayout() {
                 onPress={() => router.navigate(`/recipes/${recipeId}/`)}
               />
               <RecipeDetailMenu
-                recipeId={Number(recipeId)}
+                recipeId={recipeId}
                 onShowLogRecipe={ref.current?.present}
               />
             </View>
           </View>
-          <RecipeDetail testID="home-recipe-detail" id={Number(recipeId)} />
+          <RecipeDetail testID="home-recipe-detail" id={recipeId} />
         </View>
       )}
-      <LogRecipe recipeId={Number(recipeId)} ref={ref} />
+      <LogRecipe recipeId={recipeId} ref={ref} />
     </View>
   );
 }

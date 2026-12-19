@@ -3,10 +3,10 @@ import type { Recipe } from "~/features/recipe/recipe.types";
 
 export function filterRecipesByCategory(
   recipes: Recipe[],
-  categoryId?: string
+  categoryId?: string,
 ) {
   if (!categoryId || categoryId === DEFAULT_FILTER) return recipes;
-  return recipes.filter((recipe) => {
-    return recipe.categories.find((c) => c.id === Number(categoryId));
-  });
+  return recipes.filter((recipe) =>
+    recipe.categories.find((c) => c.id === categoryId),
+  );
 }

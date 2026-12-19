@@ -28,7 +28,7 @@ export default function Settings() {
     });
   }
 
-  function updateCategory(id: number, name?: string | null) {
+  function updateCategory(id: string, name?: string | null) {
     Modal.show({
       title: "Edit Category",
       description: "Enter a name for this category",
@@ -38,7 +38,7 @@ export default function Settings() {
     });
   }
 
-  function deleteCategory(id: number) {
+  function deleteCategory(id: string) {
     Modal.show({
       title: "Delete Category",
       description: "Are you sure you want to delete this category?",

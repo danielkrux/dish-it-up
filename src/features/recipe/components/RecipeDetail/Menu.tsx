@@ -1,15 +1,15 @@
 import { Stack, useRouter } from "expo-router";
-
 import React from "react";
 import { Alert, Linking } from "react-native";
 
+import { format } from "date-fns";
 import { useCreateMealPlan } from "~/features/meal-planner/hooks/useCreateMealPlan";
 import useDeleteRecipe from "~/features/recipe/hooks/useDeleteRecipe";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
 import { formatRelativeWithoutTime, getNextSevenDays } from "~/utils/date";
 
 type RecipeDetailMenuProps = {
-  recipeId: number;
+  recipeId: string;
   onDeleteSucces?: () => void;
   onAddToMealPlan?: () => void;
   onShowLogRecipe?: () => void;
@@ -69,12 +69,14 @@ function RecipeDetailMenu({
           >
             Edit
           </Stack.Toolbar.MenuAction>
-          <Stack.Toolbar.MenuAction
-            icon="globe"
-            onPress={() => Linking.openURL(data?.source_url ?? "")}
-          >
-            Visit website
-          </Stack.Toolbar.MenuAction>
+          {data?.sourceUrl ? (
+            <Stack.Toolbar.MenuAction
+              icon="globe"
+              onPress={() => Linking.openURL(data.sourceUrl!)}
+            >
+              Visit website
+            </Stack.Toolbar.MenuAction>
+          ) : null}
           <Stack.Toolbar.MenuAction
             icon="cart"
             onPress={() => router.push(`/recipes/${recipeId}/select-groceries`)}
@@ -93,7 +95,7 @@ function RecipeDetailMenu({
             <Stack.Toolbar.MenuAction
               onPress={() =>
                 createMealPlanMutation.mutate([
-                  { recipe_id: recipeId, date: day.toDateString() },
+                  { recipeId, date: format(day, "yyyy-MM-dd") },
                 ])
               }
               key={day.toISOString()}

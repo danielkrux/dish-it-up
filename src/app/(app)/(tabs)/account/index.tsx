@@ -50,7 +50,7 @@ function Account() {
                   numberOfLines={1}
                   className="font-body text-gray-500 dark:text-gray-300 text-sm"
                 >
-                  {formatDistanceToNowInDays(new Date(r?.last_cooked ?? ""))}
+                  {formatDistanceToNowInDays(new Date(r?.lastCookedAt ?? ""))}
                 </Text>
               </View>
             </Pressable>

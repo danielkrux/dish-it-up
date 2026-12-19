@@ -40,7 +40,7 @@ function MealPlanner() {
 
   const { data: recipes } = useQuery(recipeKeys.all, () => getRecipes());
 
-  const { data } = useQuery([MEAL_PLAN_QUERY_KEY], fetchMealPlan, {
+  const { data } = useQuery([MEAL_PLAN_QUERY_KEY], () => fetchMealPlan(), {
     select: (data) => groupBy(data, (item) => item.date),
   });
 
@@ -54,8 +54,8 @@ function MealPlanner() {
 
   function handleCreateGroceryList() {
     const currentMealPlansIds = currentMealPlans
-      .filter((mp) => mp.recipe_id)
-      .map((mp) => mp.recipe_id)
+      .map((mp) => mp.recipeId)
+      .filter((id): id is string => Boolean(id))
       .join(",");
 
     if (!currentMealPlansIds) {
@@ -107,10 +107,10 @@ function MealPlanner() {
       });
     }
 
-    if (plan.recipe_id) {
+    if (plan.recipeId) {
       router.navigate({
         pathname: "/recipes/[id]",
-        params: { id: plan.recipe_id },
+        params: { id: plan.recipeId },
       });
     }
   }

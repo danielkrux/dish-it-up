@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GROCERY_LIST_QUERY_KEY } from "~/features/app/app.constants";
 import { updateGroceryListItem } from "../groceryList.service";
-import type { GroceryListItem, GroceryListItemUpdate } from "../groceryList.types";
+import type {
+  GroceryListItem,
+  GroceryListItemUpdate,
+} from "../groceryList.types";
 
 type Options = {
   onSuccess?: () => void;
@@ -15,42 +18,33 @@ function useUpdateGroceryListItem(options?: Options) {
     mutationFn: (groceryItem: GroceryListItemUpdate) =>
       updateGroceryListItem(groceryItem),
     onMutate: async (newItem) => {
-      queryClient.cancelQueries({ queryKey: [GROCERY_LIST_QUERY_KEY] });
+      await queryClient.cancelQueries({ queryKey: [GROCERY_LIST_QUERY_KEY] });
 
       const previousGroceries = queryClient.getQueryData<GroceryListItem[]>([
         GROCERY_LIST_QUERY_KEY,
       ]);
 
-      const index = previousGroceries?.findIndex(
-        (item: any) => item.id === newItem.id
-      );
-
-      if (typeof index === "undefined") return { previousGroceries };
-
-      queryClient.setQueryData([GROCERY_LIST_QUERY_KEY], (old: any) => {
-        const newArr = [
-          ...old.slice(0, index),
-          newItem,
-          ...old.slice(index + 1),
-        ];
-        return newArr.sort((a: GroceryListItem, b: GroceryListItem) => {
-          if (a.completed > b.completed) {
-            return 1;
-          }
-
-          if (a.completed === b.completed) {
-            if (a.completed_at && b.completed_at) {
-              return new Date(b.completed_at).getTime() >
-                new Date(a.completed_at).getTime()
-                ? -1
-                : 1;
+      queryClient.setQueryData<GroceryListItem[]>(
+        [GROCERY_LIST_QUERY_KEY],
+        (old) => {
+          if (!old) return old;
+          const next = old.map((item) =>
+            item.id === newItem.id ? { ...item, ...newItem } : item,
+          );
+          return next.sort((a, b) => {
+            if (a.completed !== b.completed) {
+              return a.completed ? 1 : -1;
             }
-            return a.id > b.id ? 1 : -1;
-          }
-
-          return -1;
-        });
-      });
+            if (a.completedAt && b.completedAt) {
+              return (
+                new Date(a.completedAt).getTime() -
+                new Date(b.completedAt).getTime()
+              );
+            }
+            return a.position - b.position;
+          });
+        },
+      );
 
       return { previousGroceries };
     },
@@ -59,7 +53,7 @@ function useUpdateGroceryListItem(options?: Options) {
       options?.onError?.(error);
       queryClient.setQueryData(
         [GROCERY_LIST_QUERY_KEY],
-        context?.previousGroceries
+        context?.previousGroceries,
       );
     },
     onSettled: () => {

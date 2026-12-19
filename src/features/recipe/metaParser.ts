@@ -1,5 +1,5 @@
 export type ExistingCategory = {
-  id: number;
+  id: string;
   name: string;
 };
 
@@ -363,7 +363,7 @@ export function matchExistingCategories(
     }
   }
 
-  const seenIds = new Set<number>();
+  const seenIds = new Set<string>();
   const matched: ExistingCategory[] = [];
 
   for (const name of suggestedNames) {

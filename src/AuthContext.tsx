@@ -1,39 +1,30 @@
-import type { Session } from "@supabase/supabase-js";
-import { createContext, useEffect, useState } from "react";
-import { supabase } from "./app/_layout";
+import { createContext } from "react";
+import { useSession } from "~/clients/auth";
 
-type AuthContext = {
-  session: Session | null;
+type BetterAuthSession = ReturnType<typeof useSession>["data"];
+
+type AuthContextValue = {
+  session: BetterAuthSession;
   isLoading: boolean;
-  user: Session["user"] | undefined;
-  setSession: (session: Session | null) => void;
+  user: NonNullable<BetterAuthSession>["user"] | undefined;
 };
 
-export const AuthContext = createContext<AuthContext>({
+export const AuthContext = createContext<AuthContextValue>({
   user: undefined,
   isLoading: true,
   session: null,
-  setSession: () => {},
 });
 
 const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [loading, setLoading] = useState(true);
-  const [session, setSession] = useState<Session | null>(null);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
-
-    supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-  }, []);
+  const { data: session, isPending } = useSession();
 
   return (
     <AuthContext.Provider
-      value={{ user: session?.user, isLoading: loading, session, setSession }}
+      value={{
+        user: session?.user,
+        isLoading: isPending,
+        session,
+      }}
     >
       {children}
     </AuthContext.Provider>

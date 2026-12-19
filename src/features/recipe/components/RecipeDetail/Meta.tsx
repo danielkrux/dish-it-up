@@ -11,10 +11,12 @@ function Meta({
   recipe?: RecipeUpdate;
   className?: string;
 }) {
-  const hasYield = Boolean(recipe?.recipe_yield?.trim());
-  const hasTime = Boolean(recipe?.total_time?.trim());
+  const yieldValue =
+    recipe?.yieldText?.trim() ||
+    (recipe?.servings ? String(recipe.servings) : null);
+  const timeValue = recipe?.totalTimeText?.trim() || null;
 
-  if (!hasYield && !hasTime) {
+  if (!yieldValue && !timeValue) {
     return null;
   }
 
@@ -22,13 +24,13 @@ function Meta({
     <View
       className={cn(
         "p-5 flex-row rounded-2xl justify-evenly bg-acapulco-100 dark:bg-acapulco-600",
-        className
+        className,
       )}
     >
-      {hasYield && (
+      {yieldValue && (
         <View className="items-center">
           <Text className="text-acapulco-600 dark:text-acapulco-100 font-display text-2xl">
-            {recipe?.recipe_yield}
+            {yieldValue}
           </Text>
           <Text
             type="body"
@@ -38,10 +40,10 @@ function Meta({
           </Text>
         </View>
       )}
-      {hasTime && (
+      {timeValue && (
         <View className="items-center">
           <Text className="text-acapulco-600 dark:text-acapulco-100 font-display text-2xl">
-            {recipe?.total_time}
+            {timeValue}
           </Text>
           <Text
             type="body"

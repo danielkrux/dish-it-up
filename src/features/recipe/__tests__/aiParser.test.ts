@@ -94,15 +94,15 @@ describe("aiParser", () => {
       rawYield: "four servings",
       rawTime: "about 35 mins",
       existingCategories: [
-        { id: 10, name: "Pasta" },
-        { id: 20, name: "Quick" },
+        { id: "10", name: "Pasta" },
+        { id: "20", name: "Quick" },
       ],
     });
 
     expect(result).toEqual({
       categories: [
-        { id: 10, name: "Pasta" },
-        { id: 20, name: "Quick" },
+        { id: "10", name: "Pasta" },
+        { id: "20", name: "Quick" },
       ],
       recipeYield: "4",
       totalTime: "35 min",
@@ -120,11 +120,11 @@ describe("aiParser", () => {
       ingredientLines: ["1 l water"],
       rawYield: "Serves 4",
       rawTime: "PT45M",
-      existingCategories: [{ id: 1, name: "Soup" }],
+      existingCategories: [{ id: "1", name: "Soup" }],
     });
 
     expect(result).toEqual({
-      categories: [{ id: 1, name: "Soup" }],
+      categories: [{ id: "1", name: "Soup" }],
       recipeYield: "4",
       totalTime: "45 min",
       source: "rules",

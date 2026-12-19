@@ -5,8 +5,8 @@ import { deleteMealPlan } from "../mealPlanner.service";
 import type { MealPlan } from "../mealPlanner.types";
 
 function useDeleteMealPlan({ onSettled }: { onSettled?: () => void }) {
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => deleteMealPlan(id),
+  return useMutation({
+    mutationFn: (id: string) => deleteMealPlan(id),
     onMutate: (id) => {
       queryClient.cancelQueries([MEAL_PLAN_QUERY_KEY]);
       const previousItems = queryClient.getQueryData<MealPlan[]>([
@@ -26,8 +26,6 @@ function useDeleteMealPlan({ onSettled }: { onSettled?: () => void }) {
       queryClient.invalidateQueries([MEAL_PLAN_QUERY_KEY]);
     },
   });
-
-  return deleteMutation;
 }
 
 export default useDeleteMealPlan;

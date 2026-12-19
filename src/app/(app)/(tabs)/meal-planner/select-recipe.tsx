@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 
@@ -9,11 +10,11 @@ import type { Recipe } from "~/features/recipe/recipe.types";
 function SelectRecipe() {
   const params = useLocalSearchParams<{ date: string }>();
   const date = params.date ? new Date(params.date) : new Date();
-  const [selectedRecipes, setSelectedRecipes] = useState<number[]>([]);
+  const [selectedRecipes, setSelectedRecipes] = useState<string[]>([]);
 
   const itemsToSave = selectedRecipes.map((recipeId) => ({
-    recipe_id: recipeId,
-    date: date.toDateString(),
+    recipeId,
+    date: format(date, "yyyy-MM-dd"),
   }));
 
   const mutation = useCreateMealPlan({

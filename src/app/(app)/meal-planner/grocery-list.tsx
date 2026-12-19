@@ -13,7 +13,10 @@ import type { Ingredient } from "~/features/recipe/recipe.types";
 function GroceryList() {
   const router = useRouter();
   const { ids } = useLocalSearchParams<{ ids: string }>();
-  const idsArray = ids?.split(",").map((id) => Number(id));
+  const idsArray = ids
+    ?.split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
   const { data } = useFetchRecipes(idsArray);
 
   const [selected, setSelected] = useState<Ingredient[]>([]);

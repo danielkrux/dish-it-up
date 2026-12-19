@@ -10,8 +10,8 @@ type Options = {
 
 function useDeleteGroceryItems(options?: Options) {
   const queryClient = useQueryClient();
-  const deleteRecipeMutation = useMutation({
-    mutationFn: (ids: number[]) => deleteGroceryListItem(ids),
+  return useMutation({
+    mutationFn: (ids: string[]) => deleteGroceryListItem(ids),
     onMutate: async (ids) => {
       await queryClient.cancelQueries([GROCERY_LIST_QUERY_KEY]);
 
@@ -21,7 +21,7 @@ function useDeleteGroceryItems(options?: Options) {
 
       queryClient.setQueryData<GroceryListItem[]>(
         [GROCERY_LIST_QUERY_KEY],
-        (old) => old?.filter((item) => !ids.includes(item.id))
+        (old) => old?.filter((item) => !ids.includes(item.id)),
       );
 
       return { previousItems };
@@ -34,15 +34,13 @@ function useDeleteGroceryItems(options?: Options) {
       options?.onError?.(error);
       queryClient.setQueryData(
         [GROCERY_LIST_QUERY_KEY],
-        context?.previousItems
+        context?.previousItems,
       );
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: [GROCERY_LIST_QUERY_KEY] });
     },
   });
-
-  return deleteRecipeMutation;
 }
 
 export default useDeleteGroceryItems;

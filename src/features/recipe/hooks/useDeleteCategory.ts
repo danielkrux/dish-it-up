@@ -10,8 +10,8 @@ type Options = {
 function useDeleteCategory(options?: Options) {
   const queryClient = useQueryClient();
 
-  const deleteCategoryMutation = useMutation({
-    mutationFn: (id: number) => deleteCategory(id),
+  return useMutation({
+    mutationFn: (id: string) => deleteCategory(id),
     onSuccess: () => {
       queryClient.invalidateQueries([CATEGORIES_QUERY_KEY], { exact: false });
       options?.onSuccess?.();
@@ -21,8 +21,6 @@ function useDeleteCategory(options?: Options) {
       options?.onError?.(error);
     },
   });
-
-  return deleteCategoryMutation;
 }
 
 export default useDeleteCategory;

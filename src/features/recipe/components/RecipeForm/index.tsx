@@ -57,7 +57,7 @@ function RecipeForm({ className }: { className?: string }) {
       />
       <ControlledInput
         label="Total time"
-        name="total_time"
+        name="totalTimeText"
         control={control}
         containerClassName="mb-4"
         returnKeyType="next"
@@ -66,7 +66,7 @@ function RecipeForm({ className }: { className?: string }) {
       />
       <ControlledInput
         label="Number of servings"
-        name="recipe_yield"
+        name="yieldText"
         control={control}
         containerClassName="mb-4"
         returnKeyType="next"
@@ -78,23 +78,23 @@ function RecipeForm({ className }: { className?: string }) {
         label="Categories"
         className="mb-4"
         value={watch("categories")?.map((c) => ({
-          value: String(c.id) ?? "",
+          value: c.id ?? "",
           label: c.name ?? "",
         }))}
         data={categoriesQuery.data?.map((c) => ({
-          value: String(c.id) ?? "",
-          label: c.name ?? "",
+          value: c.id,
+          label: c.name,
         }))}
         onAdd={(item) => {
           setValue("categories", [
             ...(getValues("categories") ?? []),
-            { name: item.label ?? "", id: Number(item.value) },
+            { name: item.label ?? "", id: item.value || undefined },
           ]);
         }}
         onRemove={(item) => {
           setValue(
             "categories",
-            getValues("categories")?.filter((i) => i.id !== Number(item.value))
+            getValues("categories")?.filter((i) => i.id !== item.value),
           );
         }}
       />

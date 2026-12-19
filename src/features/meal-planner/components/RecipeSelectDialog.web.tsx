@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useState } from "react";
 
@@ -11,16 +12,16 @@ import RecipeSelectList from "./RecipeSelectList";
 export default function RecipeSelectDialog() {
   const params = useLocalSearchParams<{ date: string; note: string }>();
   const date = params.date ? new Date(params.date) : undefined;
-  const [selectedRecipes, setSelectedRecipes] = useState<number[]>([]);
+  const [selectedRecipes, setSelectedRecipes] = useState<string[]>([]);
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
     mutationFn: () =>
       createMealPlan(
         selectedRecipes.map((id) => ({
-          recipe_id: id,
-          date: date?.toDateString(),
-        }))
+          recipeId: id,
+          date: date ? format(date, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
+        })),
       ),
     onSettled: () => {
       handleClose();

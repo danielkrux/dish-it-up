@@ -179,14 +179,14 @@ describe("ingredientParser", () => {
 
   it("does not double-parse already-structured ingredients in parseIngredients", () => {
     const structured = [
-      { name: "Salt to taste", amount: null, unit: null, order: 0 },
-      { name: "Flour", amount: "200", unit: "g", order: 1 },
+      { name: "Salt to taste", amount: null, unit: null, position: 0 },
+      { name: "Flour", amount: "200", unit: "g", position: 1 },
     ];
     expect(parseIngredients(structured)).toEqual(structured);
 
     const raw = [{ name: "1 cup milk" }];
     expect(parseIngredients(raw)).toEqual([
-      { name: "Milk", amount: "240", unit: "ml", order: 0 },
+      { name: "Milk", amount: "240", unit: "ml", position: 0 },
     ]);
   });
 });

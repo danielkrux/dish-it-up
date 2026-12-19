@@ -1,12 +1,12 @@
 export type CookIngredient = {
-  id: number;
+  id: string;
   name: string;
   amount?: string | null;
   unit?: string | null;
 };
 
 export type StepIngredientMatch = {
-  ingredientIds: number[];
+  ingredientIds: string[];
   phrases: string[];
 };
 
@@ -195,7 +195,7 @@ export function matchStepIngredientsDeterministic(
     return { ingredientIds: [], phrases: [] };
   }
 
-  const matchedIds = new Set<number>();
+  const matchedIds = new Set<string>();
   const matchedPhrases = new Set<string>();
 
   for (const ingredient of ingredients) {

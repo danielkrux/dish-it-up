@@ -12,10 +12,10 @@ import { parseIngredients } from "~/features/recipe/recipe.utils";
 import { isTablet } from "~/theme";
 
 export default function EditRecipe() {
-  const { id } = useLocalSearchParams();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
-  const { data } = useFetchRecipe(Number(id));
+  const { data } = useFetchRecipe(id);
   const { mutate, isLoading } = useUpdateRecipe({
     onSuccess: () => router.back(),
   });
@@ -60,13 +60,13 @@ export default function EditRecipe() {
         <RecipeForm className="max-w-4xl" />
         {isTablet && (
           <RecipeDetail
-            id={Number(id)}
+            id={id}
             formData={{
               name: currentValues?.name,
               description: currentValues?.description,
               instructions: currentValues?.instructions.map((i) => i.value),
-              recipe_yield: currentValues?.recipe_yield,
-              total_time: currentValues?.total_time,
+              yieldText: currentValues?.yieldText,
+              totalTimeText: currentValues?.totalTimeText,
               images: currentValues?.images,
               ingredients: parseIngredients(
                 currentValues?.ingredients.map((i) => i),

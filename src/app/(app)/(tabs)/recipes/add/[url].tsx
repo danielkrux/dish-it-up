@@ -59,12 +59,12 @@ export default function AddRecipeConfirmScreen() {
   }, [data?.categories]);
 
   const availableCategories = useMemo(() => {
-    const byId = new Map<number, { id: number; name: string }>();
+    const byId = new Map<string, { id: string; name: string }>();
     for (const category of categoriesQuery.data ?? []) {
       byId.set(category.id, { id: category.id, name: category.name });
     }
     for (const category of data?.categories ?? []) {
-      if (category.id !== undefined && !byId.has(category.id)) {
+      if (category.id !== undefined && category.name && !byId.has(category.id)) {
         byId.set(category.id, { id: category.id, name: category.name });
       }
     }
@@ -133,9 +133,9 @@ export default function AddRecipeConfirmScreen() {
     );
   }
 
-  const hasMeta = Boolean(data.recipe_yield || data.total_time);
+  const hasMeta = Boolean(data.servings || data.yieldText || data.totalTimeText);
   const categoryChips = availableCategories.map((category) => ({
-    value: String(category.id),
+    value: category.id,
     label: category.name,
   }));
 
