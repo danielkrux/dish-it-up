@@ -1,6 +1,7 @@
 *
 !package.json
 !bun.lock
+!drizzle.config.ts
 !tsconfig.json
 !src/
 !src/**
