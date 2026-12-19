@@ -11,6 +11,13 @@ function Meta({
   recipe?: RecipeUpdate;
   className?: string;
 }) {
+  const hasYield = Boolean(recipe?.recipe_yield?.trim());
+  const hasTime = Boolean(recipe?.total_time?.trim());
+
+  if (!hasYield && !hasTime) {
+    return null;
+  }
+
   return (
     <View
       className={cn(
@@ -18,28 +25,32 @@ function Meta({
         className
       )}
     >
-      <View className="items-center">
-        <Text className="text-acapulco-600 dark:text-acapulco-100 font-display text-2xl">
-          {recipe?.recipe_yield}
-        </Text>
-        <Text
-          type="body"
-          className="text-acapulco-600 dark:text-acapulco-100 text-base"
-        >
-          Servings
-        </Text>
-      </View>
-      <View className="items-center">
-        <Text className="text-acapulco-600 dark:text-acapulco-100 font-display text-2xl">
-          {recipe?.total_time}
-        </Text>
-        <Text
-          type="body"
-          className="text-acapulco-600 dark:text-acapulco-100 text-base"
-        >
-          Total Time
-        </Text>
-      </View>
+      {hasYield && (
+        <View className="items-center">
+          <Text className="text-acapulco-600 dark:text-acapulco-100 font-display text-2xl">
+            {recipe?.recipe_yield}
+          </Text>
+          <Text
+            type="body"
+            className="text-acapulco-600 dark:text-acapulco-100 text-base"
+          >
+            Servings
+          </Text>
+        </View>
+      )}
+      {hasTime && (
+        <View className="items-center">
+          <Text className="text-acapulco-600 dark:text-acapulco-100 font-display text-2xl">
+            {recipe?.total_time}
+          </Text>
+          <Text
+            type="body"
+            className="text-acapulco-600 dark:text-acapulco-100 text-base"
+          >
+            Total Time
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

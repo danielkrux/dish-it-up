@@ -1,6 +1,9 @@
-import GHBottomSheet, { type BottomSheetProps } from "@gorhom/bottom-sheet";
+import GHBottomSheet, {
+  type BottomSheetBackgroundProps,
+  type BottomSheetProps,
+} from "@gorhom/bottom-sheet";
 import clsx from "clsx";
-import React from "react";
+import React, { useCallback } from "react";
 import { View } from "react-native";
 
 export type Props = Omit<
@@ -18,15 +21,27 @@ function BottomSheet({
   handleIndicatorClassName,
   ...props
 }: Props) {
+  const renderBackground = useCallback(
+    ({ style }: BottomSheetBackgroundProps) => (
+      <View style={style} className={backgroundClassName} />
+    ),
+    [backgroundClassName]
+  );
+
+  const renderHandle = useCallback(
+    () => (
+      <Handle
+        className={handleClassName}
+        handleClassName={handleIndicatorClassName}
+      />
+    ),
+    [handleClassName, handleIndicatorClassName]
+  );
+
   return (
     <GHBottomSheet
-      backgroundComponent={() => <View className={backgroundClassName} />}
-      handleComponent={() => (
-        <Handle
-          className={handleClassName}
-          handleClassName={handleIndicatorClassName}
-        />
-      )}
+      backgroundComponent={renderBackground}
+      handleComponent={renderHandle}
       {...props}
     />
   );

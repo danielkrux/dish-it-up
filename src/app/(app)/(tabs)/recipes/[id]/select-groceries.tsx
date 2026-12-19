@@ -87,7 +87,7 @@ function SelectGroceries() {
           const amount = parsedAmount ? parsedAmount * yieldMultiplier : "";
           const unit = ingredient.unit ?? "";
 
-          const label = `${amount} ${unit} ${name}`;
+          const label = [amount, unit, name].filter(Boolean).join(" ");
 
           return (
             <ListButton

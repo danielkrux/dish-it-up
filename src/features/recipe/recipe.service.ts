@@ -6,6 +6,7 @@ import { supabase } from "~/app/_layout";
 import type { TableUpdate } from "~/clients/supabase";
 import { isTruthy } from "~/utils/typescript";
 import { getSession } from "../auth/auth.service";
+import { enrichRecipeMetaSmart, parseIngredientsSmart } from "./aiParser";
 import type { RecipeCreate, RecipeUpdate } from "./recipe.types";
 import { parseIngredients, splitImagesByLocalAndRemote } from "./recipe.utils";
 
@@ -34,10 +35,34 @@ export async function parseRecipe(url: string, signal?: AbortSignal): Promise<Re
   }
   const result = importedRecipe.safeParse(body);
   if (!result.success) throw new Error("The imported recipe is incomplete.");
+
+  const rawIngredientLines = result.data.ingredients.map((item) => item.name);
+  const existingCategories = await getCategories().catch(() => []);
+
+  // Run FoundationModels calls sequentially because Apple Intelligence serializes generation.
+  const { ingredients: parsedIngredients } =
+    await parseIngredientsSmart(rawIngredientLines);
+  const enrichedMeta = await enrichRecipeMetaSmart({
+    name: result.data.name,
+    description: result.data.description,
+    ingredientLines: rawIngredientLines,
+    instructions: result.data.instructions,
+    rawYield: result.data.recipe_yield,
+    rawTime: result.data.total_time,
+    existingCategories,
+  });
+
   return {
     ...result.data,
-    categories: [],
-    ingredients: result.data.ingredients.map(({ name }, order) => ({ name, order })),
+    recipe_yield: enrichedMeta.recipeYield,
+    total_time: enrichedMeta.totalTime,
+    categories: enrichedMeta.categories,
+    ingredients: parsedIngredients.map(({ name, amount, unit }, order) => ({
+      name,
+      amount,
+      unit,
+      order,
+    })),
   };
 }
 

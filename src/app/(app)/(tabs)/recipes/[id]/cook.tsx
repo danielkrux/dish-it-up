@@ -12,9 +12,11 @@ import IconButton from "~/components/IconButton";
 
 import IngredientsList from "~/features/cook-mode/components/IngredientsList";
 import StepsList from "~/features/cook-mode/components/StepsList";
+import useCookModeMatches from "~/features/cook-mode/hooks/useCookModeMatches";
 import LogRecipe from "~/features/recipe/components/LogRecipe";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
 import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
+import { SCREEN_HEIGHT } from "~/theme";
 
 function Cook() {
   const params = useLocalSearchParams();
@@ -26,7 +28,8 @@ function Cook() {
 
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const index = useSharedValue(0);
-  const bottomSheetPosition = useSharedValue(0);
+  const bottomSheetPosition = useSharedValue(SCREEN_HEIGHT * 0.65);
+  const stepMatches = useCookModeMatches(data, currentIndex);
 
   const insets = useSafeAreaInsets();
   const extraPadding = Platform.OS === "ios" ? 0 : 10;
@@ -73,9 +76,11 @@ function Cook() {
           data={data}
           bottomSheetPosition={bottomSheetPosition}
           currentIndex={currentIndex}
+          stepMatches={stepMatches}
         />
         <IngredientsList
           currentInstruction={data?.instructions?.[currentIndex] ?? ""}
+          matchedIngredientIds={stepMatches[currentIndex]?.ingredientIds}
           position={bottomSheetPosition}
           ingredients={data?.ingredients}
           className="md:py-6 md:px-4 md:m-8 md:mb-12 md:rounded-lg md:flex-[0.5]"

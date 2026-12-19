@@ -32,7 +32,7 @@ function BlurButton({
           "p-0 h-8 w-8": iconOnly,
         })}
       >
-        {icon && <Icon name={icon} size={18} />}
+        {icon && <Icon name={icon} size={24} />}
         {label && <Text size="l">{label}</Text>}
       </BlurView>
     </Pressable>

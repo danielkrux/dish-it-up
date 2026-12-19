@@ -7,6 +7,7 @@ import Animated, {
 import ActionsRow from "~/features/cook-mode/components/ActionsRow";
 import Instruction from "~/features/cook-mode/components/Instruction";
 import { ITEM_SIZE, ITEM_SPACING } from "~/features/cook-mode/constants";
+import type { StepIngredientMatch } from "~/features/cook-mode/utils";
 import type { Recipe } from "~/features/recipe/recipe.types";
 import { SCREEN_HEIGHT } from "~/theme";
 
@@ -20,6 +21,7 @@ export type StepsListProps = {
   data: Recipe | undefined;
   bottomSheetPosition: SharedValue<number>;
   currentIndex: number;
+  stepMatches?: Record<number, StepIngredientMatch>;
 };
 
 function StepsList({
@@ -28,6 +30,7 @@ function StepsList({
   data,
   bottomSheetPosition,
   currentIndex,
+  stepMatches,
 }: StepsListProps) {
   const handleScroll = useAnimatedScrollHandler((e) => {
     index.value =
@@ -36,9 +39,14 @@ function StepsList({
 
   const renderInstruction = useCallback(
     ({ item, index }: ListRenderItemInfo<string>) => (
-      <Instruction data={data} item={item} index={index} />
+      <Instruction
+        data={data}
+        item={item}
+        index={index}
+        match={stepMatches?.[index]}
+      />
     ),
-    [data]
+    [data, stepMatches]
   );
 
   return (
@@ -46,6 +54,7 @@ function StepsList({
       <Animated.FlatList
         ref={ref}
         data={data?.instructions ?? undefined}
+        extraData={stepMatches}
         horizontal
         onScroll={handleScroll}
         renderItem={renderInstruction}

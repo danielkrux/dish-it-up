@@ -72,7 +72,6 @@ export default function HomeTabLayout() {
             options={{
               headerShown: false,
               presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
             }}
           />
           <Stack.Screen

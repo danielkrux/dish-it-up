@@ -1,0 +1,309 @@
+import ExpoModulesCore
+import Foundation
+
+#if canImport(FoundationModels)
+import FoundationModels
+
+@available(iOS 26.0, *)
+@Generable
+struct ParsedIngredientAI {
+  @Guide(description: "Clean ingredient name without leading quantity or unit. Preserve the original language AND keep cooking preparation notes such as 'finely chopped', 'diced', 'minced', 'melted', 'at room temperature', 'gesnipperd', 'fijngehakt', or parenthetical prep details.")
+  var name: String
+
+  @Guide(description: "Exact numeric quantity as written in the input line (do NOT convert or multiply units; for ranges use the lower number), or nil if no quantity is given.")
+  var amount: Double?
+
+  @Guide(description: "Exact short unit as written in the input line (e.g. 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'oz', 'fl oz', 'lb', 'cup', 'tbsp', 'tsp', 'el', 'tl', 'clove', 'teen', 'can', 'blik', 'pinch', 'snufje'), or nil if amount is nil or it is a countable whole item like eggs or onions.")
+  var unit: String?
+}
+
+@available(iOS 26.0, *)
+@Generable
+struct ParsedIngredientListAI {
+  @Guide(description: "Parsed ingredients in the exact same order as the input lines, one entry per input line.")
+  var ingredients: [ParsedIngredientAI]
+}
+
+@available(iOS 26.0, *)
+@Generable
+struct RecipeMetaAI {
+  @Guide(description: "Up to 3 category names chosen verbatim from the provided existing categories list. Return an empty array if none fit. Never invent new category names.")
+  var categories: [String]
+
+  @Guide(description: "Normalized serving count as a short numeric string (e.g. '4' for 'Serves 4-6' or '4 personen'), or nil if unknown.")
+  var recipeYield: String?
+
+  @Guide(description: "Clean concise human-readable total time (e.g. '45 min', '1 hr 30 min'), or nil if unknown.")
+  var totalTime: String?
+}
+
+@available(iOS 26.0, *)
+@Generable
+struct StepIngredientMatchAI {
+  @Guide(description: "0-based indices of ingredients from the numbered ingredient list that are used or referenced in this cooking step.")
+  var ingredientIndices: [Int]
+
+  @Guide(description: "Exact verbatim words or short phrases from the instruction text that refer to those ingredients, suitable for inline highlighting.")
+  var phrases: [String]
+}
+#endif
+
+public final class DishAIModule: Module {
+  public func definition() -> ModuleDefinition {
+    Name("DishAI")
+
+    Function("getAvailability") { () -> String in
+      self.getAvailability()
+    }
+
+    AsyncFunction("parseIngredients") { (lines: [String], promise: Promise) in
+      self.parseIngredients(lines: lines, promise: promise)
+    }
+
+    AsyncFunction("enrichRecipeMeta") {
+      (
+        name: String,
+        description: String?,
+        ingredients: [String],
+        rawYield: String?,
+        rawTime: String?,
+        categories: [String],
+        promise: Promise
+      ) in
+      self.enrichRecipeMeta(
+        name: name,
+        description: description,
+        ingredients: ingredients,
+        rawYield: rawYield,
+        rawTime: rawTime,
+        categories: categories,
+        promise: promise
+      )
+    }
+
+    AsyncFunction("matchCookStepIngredients") {
+      (instruction: String, ingredients: [String], promise: Promise) in
+      self.matchCookStepIngredients(
+        instruction: instruction,
+        ingredients: ingredients,
+        promise: promise
+      )
+    }
+  }
+
+  private func getAvailability() -> String {
+    #if canImport(FoundationModels)
+    if #available(iOS 26.0, *) {
+      switch SystemLanguageModel.default.availability {
+      case .available:
+        return "available"
+      case .unavailable(.deviceNotEligible):
+        return "deviceNotEligible"
+      case .unavailable(.appleIntelligenceNotEnabled):
+        return "appleIntelligenceNotEnabled"
+      case .unavailable(.modelNotReady):
+        return "modelNotReady"
+      @unknown default:
+        return "unavailable"
+      }
+    }
+    return "unsupportedOS"
+    #else
+    return "unavailable"
+    #endif
+  }
+
+  private func parseIngredients(lines: [String], promise: Promise) {
+    guard !lines.isEmpty else {
+      let empty: [[String: Any]] = []
+      promise.resolve(empty)
+      return
+    }
+
+    #if canImport(FoundationModels)
+    guard #available(iOS 26.0, *) else {
+      promise.reject("UNSUPPORTED_OS", "Requires iOS 26 or newer.")
+      return
+    }
+
+    guard case .available = SystemLanguageModel.default.availability else {
+      promise.reject("UNAVAILABLE", "Apple Intelligence is not available on this device.")
+      return
+    }
+
+    let instructions = """
+    You parse cooking recipe ingredient lines into structured data for a cooking app.
+    Rules:
+    - Return one entry per input line, in the exact same order.
+    - Extract amount and unit exactly as written in the input. NEVER multiply or convert units — the app converts to metric automatically.
+    - For numeric ranges (e.g. '2-3 cloves'), use the lower number.
+    - If there is no quantity in the input line, set BOTH amount and unit to nil.
+    - Keep cooking preparation notes in the ingredient name (e.g. 'red onion, finely chopped', 'garlic (minced)', 'butter, melted', 'ui, gesnipperd').
+    - Keep size adjectives in the ingredient name rather than as units (e.g. '2 large eggs' -> amount: 2, unit: nil, name: 'large eggs').
+    - Preserve the original language (English or Dutch) for both name and unit.
+    """
+
+    var promptLines = ["Parse these recipe ingredient lines:"]
+    for (index, line) in lines.enumerated() {
+      promptLines.append("\(index + 1). \(line)")
+    }
+    let prompt = promptLines.joined(separator: "\n")
+
+    Task {
+      do {
+        let session = LanguageModelSession(instructions: instructions)
+        let response = try await session.respond(
+          to: prompt,
+          generating: ParsedIngredientListAI.self
+        )
+        let mapped: [[String: Any]] = response.content.ingredients.map { item in
+          let entry: [String: Any] = [
+            "name": item.name,
+            "amount": item.amount ?? NSNull(),
+            "unit": item.unit ?? NSNull(),
+          ]
+          return entry
+        }
+        promise.resolve(mapped)
+      } catch {
+        promise.reject("GENERATION_FAILED", error.localizedDescription)
+      }
+    }
+    #else
+    promise.reject("UNAVAILABLE", "FoundationModels is unavailable in this build.")
+    #endif
+  }
+
+  private func enrichRecipeMeta(
+    name: String,
+    description: String?,
+    ingredients: [String],
+    rawYield: String?,
+    rawTime: String?,
+    categories: [String],
+    promise: Promise
+  ) {
+    #if canImport(FoundationModels)
+    guard #available(iOS 26.0, *) else {
+      promise.reject("UNSUPPORTED_OS", "Requires iOS 26 or newer.")
+      return
+    }
+
+    guard case .available = SystemLanguageModel.default.availability else {
+      promise.reject("UNAVAILABLE", "Apple Intelligence is not available on this device.")
+      return
+    }
+
+    let instructions = """
+    You normalize imported cooking recipe metadata and suggest matching categories from the user's existing category list.
+    Rules:
+    - Only pick category names verbatim from the provided existing categories list (maximum 3). Never invent new category names. Return an empty array if none fit or the list is empty.
+    - For recipeYield, return only the short numeric serving count (e.g. '4' for 'Serves 4-6' or '4 personen'). If raw yield is missing, infer it from the description or instructions excerpt if mentioned (e.g. 'Verdeel in 4 bollen' -> '4'), otherwise return nil.
+    - For totalTime, return a concise readable duration (e.g. '45 min' or '1 hr 30 min'), or nil if unknown.
+    """
+
+    var promptLines = ["Recipe title: \(name)"]
+    if let description = description, !description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      promptLines.append("Description: \(description)")
+    }
+    if let rawYield = rawYield, !rawYield.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      promptLines.append("Raw yield: \(rawYield)")
+    }
+    if let rawTime = rawTime, !rawTime.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      promptLines.append("Raw total time: \(rawTime)")
+    }
+    if !ingredients.isEmpty {
+      promptLines.append("Ingredients: \(ingredients.prefix(25).joined(separator: "; "))")
+    }
+    if !categories.isEmpty {
+      promptLines.append("Existing categories: \(categories.joined(separator: ", "))")
+    } else {
+      promptLines.append("Existing categories: (none)")
+    }
+    let prompt = promptLines.joined(separator: "\n")
+
+    Task {
+      do {
+        let session = LanguageModelSession(instructions: instructions)
+        let response = try await session.respond(
+          to: prompt,
+          generating: RecipeMetaAI.self
+        )
+        let content = response.content
+        let payload: [String: Any] = [
+          "categories": content.categories,
+          "recipeYield": content.recipeYield ?? NSNull(),
+          "totalTime": content.totalTime ?? NSNull(),
+        ]
+        promise.resolve(payload)
+      } catch {
+        promise.reject("GENERATION_FAILED", error.localizedDescription)
+      }
+    }
+    #else
+    promise.reject("UNAVAILABLE", "FoundationModels is unavailable in this build.")
+    #endif
+  }
+
+  private func matchCookStepIngredients(
+    instruction: String,
+    ingredients: [String],
+    promise: Promise
+  ) {
+    guard !instruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !ingredients.isEmpty else {
+      let empty: [String: Any] = [
+        "ingredientIndices": [Int](),
+        "phrases": [String](),
+      ]
+      promise.resolve(empty)
+      return
+    }
+
+    #if canImport(FoundationModels)
+    guard #available(iOS 26.0, *) else {
+      promise.reject("UNSUPPORTED_OS", "Requires iOS 26 or newer.")
+      return
+    }
+
+    guard case .available = SystemLanguageModel.default.availability else {
+      promise.reject("UNAVAILABLE", "Apple Intelligence is not available on this device.")
+      return
+    }
+
+    let instructions = """
+    You match ingredients from a numbered list to a single cooking instruction step.
+    Rules:
+    - Return the 0-based indices of all ingredients referenced or used in the instruction step, including shorthand names, synonyms, singular/plural forms, and Dutch/English inflections (e.g. 'oil' for 'Extra virgin olive oil', 'onion' for 'Red onion, finely chopped', 'uien' for 'ui').
+    - Return exact verbatim words or short phrases from the instruction text that refer to those ingredients so the app can highlight them inline.
+    - Do not include cooking verbs, equipment, or unrelated words in phrases.
+    - If the step does not mention any listed ingredients (e.g. preheating an oven), return empty arrays.
+    """
+
+    var promptLines = ["Instruction step:", instruction, "", "Ingredients:"]
+    for (index, ingredient) in ingredients.enumerated() {
+      promptLines.append("\(index). \(ingredient)")
+    }
+    let prompt = promptLines.joined(separator: "\n")
+
+    Task {
+      do {
+        let session = LanguageModelSession(instructions: instructions)
+        let response = try await session.respond(
+          to: prompt,
+          generating: StepIngredientMatchAI.self
+        )
+        let content = response.content
+        let payload: [String: Any] = [
+          "ingredientIndices": content.ingredientIndices,
+          "phrases": content.phrases,
+        ]
+        promise.resolve(payload)
+      } catch {
+        promise.reject("GENERATION_FAILED", error.localizedDescription)
+      }
+    }
+    #else
+    promise.reject("UNAVAILABLE", "FoundationModels is unavailable in this build.")
+    #endif
+  }
+}

@@ -1,46 +1,32 @@
-import { type ReactNode, memo } from "react";
+import { memo, useMemo } from "react";
 import { View } from "react-native";
 
 import ScrollView from "~/components/ScrollView";
 import Text from "~/components/Text";
 import type { Recipe } from "~/features/recipe/recipe.types";
 import { ITEM_SIZE } from "../constants";
-import { findMatchingIngredient } from "../utils";
+import {
+  type StepIngredientMatch,
+  matchStepIngredientsDeterministic,
+  splitInstructionByPhrases,
+} from "../utils";
 
 function Instruction({
   data,
   item,
   index,
+  match,
 }: {
   data: Recipe | undefined;
   item: string;
   index: number;
+  match?: StepIngredientMatch;
 }) {
-  const words: string[] = item.split(" ");
-  const instructionWithHighlights: ReactNode[] | string[] = words;
-
-  //check if ingredient name is in instruction and replace with <Text/>
-  for (let i = 0; i < words.length; i++) {
-    const word = words[i];
-    const ingredient = findMatchingIngredient(word, data?.ingredients);
-
-    if (ingredient) {
-      words.filter((w) => w !== word);
-      instructionWithHighlights[i] = (
-        <Text
-          key={ingredient.id}
-          className="font-body-bold text-2xl leading-relaxed lg:text-3xl text-acapulco-400 dark:text-acapulco-500"
-        >
-          {word}{" "}
-        </Text>
-      );
-    }
-  }
-
-  const instruction = instructionWithHighlights.map((word) => {
-    if (typeof word !== "string") return word;
-    return `${word} `;
-  });
+  const segments = useMemo(() => {
+    const resolvedMatch =
+      match ?? matchStepIngredientsDeterministic(item, data?.ingredients);
+    return splitInstructionByPhrases(item, resolvedMatch.phrases);
+  }, [data?.ingredients, item, match]);
 
   return (
     <View className="px-5 flex-1" style={{ width: ITEM_SIZE }}>
@@ -53,7 +39,18 @@ function Instruction({
             style={{ lineHeight: 40 }}
             className="font-body text-2xl lg:text-3xl"
           >
-            {instruction}
+            {segments.map((segment, segIndex) =>
+              segment.highlighted ? (
+                <Text
+                  key={`${index}-${segIndex}`}
+                  className="font-body-bold text-2xl leading-relaxed lg:text-3xl text-acapulco-400 dark:text-acapulco-500"
+                >
+                  {segment.text}
+                </Text>
+              ) : (
+                segment.text
+              )
+            )}
           </Text>
         </ScrollView>
       </View>

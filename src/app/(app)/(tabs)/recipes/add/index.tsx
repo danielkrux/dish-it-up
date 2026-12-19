@@ -5,18 +5,20 @@ import { View } from "react-native";
 import Button from "~/components/Button";
 import InputBase from "~/components/Inputs/TextInputBase";
 import Text from "~/components/Text";
+import { getAppleAIAvailability } from "../../../../../../modules/dish-ai";
 
 export default function Add() {
   const [error, setError] = useState<string>();
   const [url, setUrl] = useState("");
   const router = useRouter();
+  const aiAvailability = getAppleAIAvailability();
 
   function handleImportRecipe() {
     setError(undefined);
 
     try {
       new URL(url);
-    } catch (e) {
+    } catch {
       setError("Please enter a valid URL");
       return;
     }
@@ -40,6 +42,17 @@ export default function Add() {
         value={url}
         error={error}
       />
+      {aiAvailability === "available" ? (
+        <Text className="mb-2 text-xs text-acapulco-600 dark:text-acapulco-400">
+          Apple Intelligence ready
+        </Text>
+      ) : (
+        __DEV__ && (
+          <Text className="mb-2 text-xs text-gray-400">
+            On-device AI unavailable ({aiAvailability}) — using rule parser
+          </Text>
+        )
+      )}
       <Button size="large" className="mt-2 mb-2" onPress={handleImportRecipe}>
         Import recipe
       </Button>

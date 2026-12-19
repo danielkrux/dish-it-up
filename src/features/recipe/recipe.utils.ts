@@ -1,3 +1,4 @@
+import { parseIngredientLine, parseNumericAmount } from "./ingredientParser";
 import type { IngredientCreate, IngredientUpdate } from "./recipe.types";
 
 export function findRecipeYieldAmount(recipeYield: string) {
@@ -7,9 +8,7 @@ export function findRecipeYieldAmount(recipeYield: string) {
 }
 
 export function parseIngredientAmount(amount: string | null) {
-  if (!amount) return null;
-  if (!Number.isNaN(Number(amount))) return Number(amount);
-  if (amount === "1/2" || amount === "½") return 0.5;
+  return parseNumericAmount(amount);
 }
 
 export function parseIngredients(
@@ -17,39 +16,27 @@ export function parseIngredients(
 ): IngredientCreate[] {
   if (!_ingredients) return [];
 
-  const ingredients = _ingredients.map((ingredient) => {
-    if (ingredient.name?.match(/^\d/) || ingredient.name?.startsWith("½")) {
-      const bracketsRegex = new RegExp(/\(([^)]+)\)/);
-      const brackets = ingredient.name?.match(bracketsRegex);
-      const [amount, unit, ...name] = ingredient.name
-        .replace(bracketsRegex, "")
-        .trim()
-        .split(" ");
+  return _ingredients.map((ingredient, index) => {
+    const order = ingredient.order ?? index;
 
-      if (!name.length) {
-        return {
-          ...ingredient,
-          amount,
-          name: `${unit} ${brackets?.[0] ?? ""}`.trim(),
-          unit: null,
-        };
-      }
-
+    // Already-structured ingredients (e.g. parsed during import) must not be re-parsed.
+    if (ingredient.amount !== undefined || ingredient.unit !== undefined) {
       return {
         ...ingredient,
-        name: `${name.join(" ")} ${brackets?.[0] ?? ""}`.trim(),
-        amount,
-        unit,
+        name: ingredient.name ?? "",
+        order,
       };
     }
 
+    const parsed = parseIngredientLine(ingredient.name ?? "");
     return {
       ...ingredient,
-      name: ingredient.name ?? "",
+      name: parsed.name,
+      amount: parsed.amount,
+      unit: parsed.unit,
+      order,
     };
   });
-
-  return ingredients;
 }
 
 export function splitImagesByLocalAndRemote(

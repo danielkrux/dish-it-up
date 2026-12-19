@@ -9,22 +9,25 @@ function Ingredients({
   return (
     <View className={props.className}>
       <View className="gap-1">
-        {recipe?.ingredients?.map((ingredient, i) => (
-          <View
-            key={`${ingredient}-${i}`}
-            className="flex-row items-center gap-1"
-          >
-            <Text>
-              {ingredient.amount && (
-                <Text className="font-body-bold text-base">
-                  {ingredient.amount} {ingredient.unit}{" "}
-                </Text>
-              )}
+        {recipe?.ingredients?.map((ingredient, i) => {
+          const quantity = [ingredient.amount, ingredient.unit]
+            .filter(Boolean)
+            .join(" ");
 
-              <Text>{ingredient.name}</Text>
-            </Text>
-          </View>
-        ))}
+          return (
+            <View
+              key={`${ingredient.name}-${i}`}
+              className="flex-row items-center gap-1"
+            >
+              <Text>
+                {quantity ? (
+                  <Text className="font-body-bold text-base">{quantity} </Text>
+                ) : null}
+                <Text>{ingredient.name}</Text>
+              </Text>
+            </View>
+          );
+        })}
       </View>
     </View>
   );
