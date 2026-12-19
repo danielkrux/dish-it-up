@@ -52,7 +52,7 @@ Next create a `.env` file in the root with the following:
 ```
 EXPO_PUBLIC_SUPABASE_URL=YOUR_SUPABASE_PROJECT_URL
 EXPO_PUBLIC_SUPABASE_KEY=YOUR_SUPABASE_PROJECT_KEY
-EXPO_PUBLIC_RECIPE_SERVER_URL=http://localhost:3000
+EXPO_PUBLIC_API_URL=http://localhost:3000
 ```
 
 Now you are ready to run the app, run the following commands:
@@ -62,11 +62,13 @@ Now you are ready to run the app, run the following commands:
 3. `bun prebuild --clean` - generate native directories (/ios and /android)
 4. `bun ios` or `bun android` - run app
 
-### Recipe importer and account deletion
+### API server (account deletion & recipe import proxy)
 
-The [Hono server](server/src/index.ts) runs on Bun. The importer works without
-credentials. Supabase still provides Auth, Postgres and Storage. Neither endpoint
-requires Supabase Edge Functions.
+The [Hono server](server/src/index.ts) runs on Bun and handles account deletion,
+health checks, and proxying recipe imports to the internal `recipe-parser`
+service (`RECIPE_PARSER_URL`, defaulting to `http://recipeparser-api-nriatg:3000`
+on `dokploy-network`). Supabase still provides Auth, Postgres and Storage.
+Account deletion does not require Supabase Edge Functions.
 
 For account deletion, run [account_recipe_images.sql](supabase/account_recipe_images.sql)
 in the Supabase SQL editor after the base schema. Set `SUPABASE_URL` and
@@ -79,50 +81,38 @@ then deletes the Auth user (related database rows cascade). Success returns 204.
 Storage deletion is not transactional: a failed attempt can already have removed
 some images. Test with a disposable account before rollout.
 
+`GET /recipe-parser?url=<encoded URL>` proxies to the internal `recipe-parser`
+service so it does not need to be exposed publicly.
+
 ```sh
 cd server
 bun install --frozen-lockfile
-bun run check
+bun run typecheck
 bun test
 bun run dev
 ```
 
 Use `bun run start` for production (`PORT` defaults to 3000). `GET /health`
-checks readiness. `GET /recipe-parser?url=<encoded URL>` accepts anonymous
-requests. It reads public HTML or JSON-LD (5 MiB, 10 seconds,
-up to five redirects), falling back to Recipe Microdata and page metadata.
-Failures return `{ "error": { "code": "...", "message": "..." } }`.
-`SOURCE_DENIED` means the source returned HTTP 403 before parsing. If you
-have a saved HTML or JSON-LD copy, you can test extraction offline from
-`server/` without sending the file to the server:
+checks readiness. Set `EXPO_PUBLIC_API_URL` to the API server origin (use a
+device-reachable URL, not localhost on a physical phone), then restart Expo.
+For rollout, deploy the server behind HTTPS first and set the production origin
+before building the app. Retire the old `delete-account` Edge Function in
+Supabase; removing local files does not undeploy it.
 
-```sh
-bun -e 'import { parseRecipe } from "./src/recipe-parser/parse"; console.log(JSON.stringify(parseRecipe(await Bun.stdin.text(), process.argv[1]), null, 2))' 'https://example.org/recipe' < recipe.html
-```
+### Deploy the API with Dokploy
 
-Set `EXPO_PUBLIC_RECIPE_SERVER_URL` to a device-reachable origin (not localhost
-on a physical phone), then restart Expo. For rollout, deploy the server behind
-HTTPS first and set the production origin before building the app. Retire the old
-`delete-account` Edge Function in Supabase; removing local files does not undeploy
-it. Retire `recipe-parser` once older clients have migrated.
+Configure an Application in Dokploy pointing at this repository:
 
-### Deploy the API to Fly.io
+- **Build Type**: `Dockerfile`
+- **Build Path**: `/server`
+- **Dockerfile**: `server/Dockerfile`
+- **Container Port**: `3000`
+- **Health Check Path**: `/health`
+- **Environment Variables**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, optional `PORT` (default `3000`), optional `RECIPE_PARSER_URL` (default `http://recipeparser-api-nriatg:3000`)
 
-Fly.io is usage-based. From `server/`, sign in with `fly auth login`. Choose a
-unique app name in `fly.toml` and use the same name when creating the app:
-
-```sh
-fly apps create dish-it-up-api
-fly config validate
-fly secrets import --stage < .env
-fly deploy --ha=false
-curl --fail https://dish-it-up-api.fly.dev/health
-```
-
-Use a server `.env` containing only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
-Apply the account SQL above and set `EXPO_PUBLIC_RECIPE_SERVER_URL` in the Expo
-app to the deployed HTTPS origin. The single Machine stops when idle and starts
-on demand. Stopping does not eliminate all charges.
+Apply the account SQL above, verify `curl --fail https://<your-api-domain>/health`,
+and set `EXPO_PUBLIC_API_URL` in the Expo app (and EAS env vars) to the deployed
+HTTPS origin.
 
 ### Can't build app 'ShareExtension.appex' not found:
 

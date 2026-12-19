@@ -111,7 +111,7 @@ export async function resetPassword({
 }
 
 export async function deleteAccount() {
-  const server = process.env.EXPO_PUBLIC_RECIPE_SERVER_URL;
+  const server = process.env.EXPO_PUBLIC_API_URL;
   if (!server) throw new Error("The account server is not configured.");
   const session = await getSession();
   const response = await fetch(`${server.replace(/\/$/, "")}/account`, {

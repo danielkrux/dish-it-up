@@ -21,10 +21,10 @@ const importedRecipe = z.object({
 });
 
 export async function parseRecipe(url: string, signal?: AbortSignal): Promise<RecipeCreate> {
-  const server = process.env.EXPO_PUBLIC_RECIPE_SERVER_URL;
+  const server = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (!server) throw new Error("The recipe importer is not configured.");
   const response = await fetchRecipe(
-    `${server.replace(/\/$/, "")}/recipe-parser?url=${encodeURIComponent(url)}`,
+    `${server.replace(/\/+$/, "")}/recipe-parser?url=${encodeURIComponent(url)}`,
     { signal }
   );
   const body: unknown = await response.json();
