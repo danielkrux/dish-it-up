@@ -64,7 +64,7 @@ export function planCategoryDeduplication(rows: LegacyCategoryRow[]): {
       orphanCount += 1;
       continue;
     }
-    const trimmedName = row.name.trim();
+    const trimmedName = (row.name ?? "").trim();
     if (!trimmedName) {
       orphanCount += 1;
       continue;
@@ -97,8 +97,8 @@ export type LegacyRecipeRow = {
   user_id: string | null;
   name: string | null;
   description: string | null;
-  instructions: string[] | null;
-  images: string[] | null;
+  instructions: (string | null)[] | null;
+  images: (string | null)[] | null;
   recipe_yield: string | null;
   total_time: string | null;
   source_url: string | null;
@@ -133,7 +133,9 @@ export function transformRecipeRow(
     userId: row.user_id,
     name: row.name?.trim() || "Untitled Recipe",
     description: row.description?.trim() || null,
-    instructions: (row.instructions ?? []).map((s) => s.trim()).filter(Boolean),
+    instructions: (row.instructions ?? [])
+      .map((s) => (typeof s === "string" ? s.trim() : ""))
+      .filter(Boolean),
     images,
     servings: yieldMeta.servings,
     yieldText: yieldMeta.yieldText,

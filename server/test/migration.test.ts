@@ -100,7 +100,7 @@ describe("migration helpers", () => {
       user_id: "u1",
       name: "Pasta",
       description: "Simple pasta",
-      instructions: ["Boil", "  ", "Serve"],
+      instructions: ["Boil", null, "  ", "Serve"],
       images: [
         "https://example.com/pasta.jpg",
         "https://abc.supabase.co/storage/v1/object/public/recipe-images/10/0",
