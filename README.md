@@ -107,6 +107,31 @@ SUPABASE_DB_URL="postgres://..." DATABASE_URL="postgres://..." bun run migrate:s
 
 The script preserves Supabase `auth.users.id` UUIDs and bcrypt password hashes, deterministically maps legacy integer IDs to UUIDv5, deduplicates case-insensitive categories per user, parses `total_time` and `recipe_yield`, sanitizes invalid ratings, seeds initial `cook_logs` entries, and reports any `supabase.co/storage` image URLs found in `recipes.images`.
 
+### Inspecting the production database
+
+Because `dishitup/db` has no public port, open a temporary localhost-only SSH bridge into `dokploy-network`:
+
+```sh
+ssh -t -L 5433:127.0.0.1:5433 dokploy "docker run --rm --network dokploy-network -p 127.0.0.1:5433:5432 alpine/socat TCP-LISTEN:5432,fork TCP:postgres-navigate-solid-state-capacitor-ziglxv:5432"
+```
+
+Keep that terminal open, then connect using one of:
+
+- **Drizzle Studio** (already installed in `server/`):
+  ```sh
+  cd server
+  DATABASE_URL="postgres://postgres:<dokploy-db-password>@127.0.0.1:5433/dishitup" bunx drizzle-kit studio
+  ```
+- **Free & open-source Postgres GUIs** (Beekeeper Studio Community, DBeaver Community, pgAdmin 4):
+  - **Host**: `127.0.0.1`
+  - **Port**: `5433`
+  - **Database**: `dishitup`
+  - **Username**: `postgres`
+  - **Password**: your `db` password from Dokploy (`dishitup → db`)
+  - **SSL**: Disabled (the SSH tunnel encrypts traffic)
+
+Press `Ctrl+C` in the tunnel terminal when finished to remove the temporary bridge container.
+
 ### Deploy the API with Dokploy
 
 Configure the existing `api` Application in Dokploy pointing at this repository:
