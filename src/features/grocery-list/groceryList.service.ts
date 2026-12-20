@@ -42,6 +42,7 @@ export async function updateGroceryListItem(
 }
 
 export async function deleteGroceryListItem(ids: string[]): Promise<void> {
+  if (!ids.length) return;
   await apiFetch<void>("/api/grocery-items", {
     method: "DELETE",
     body: JSON.stringify({ ids }),

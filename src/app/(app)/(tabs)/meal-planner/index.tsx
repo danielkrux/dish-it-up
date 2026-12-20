@@ -44,13 +44,10 @@ function MealPlanner() {
     select: (data) => groupBy(data, (item) => item.date),
   });
 
-  const currentMealPlans = Object.values(data || {})
-    .filter((_, index) => {
-      const key = Object.keys(data || {})[index];
-      const date = new Date(key);
-      return date >= firstDay && date <= lastDay;
-    })
-    .flat();
+  const weekDateKeys = new Set(datesOfWeek.map((d) => format(d, "yyyy-MM-dd")));
+  const currentMealPlans = Object.entries(data || {})
+    .filter(([key]) => weekDateKeys.has(key))
+    .flatMap(([, items]) => items);
 
   function handleCreateGroceryList() {
     const currentMealPlansIds = currentMealPlans
@@ -92,6 +89,7 @@ function MealPlanner() {
   }
 
   function handleSelectNote(date: Date) {
+    setSelectedMealPlan(undefined);
     router.navigate({
       pathname: "/meal-planner",
       params: { date: date.toDateString(), note: "true" },
@@ -99,15 +97,17 @@ function MealPlanner() {
   }
 
   function handleSelectMealPlan(date: Date, plan: MealPlan) {
-    setSelectedMealPlan(plan);
     if (plan.note) {
+      setSelectedMealPlan(plan);
       router.navigate({
         pathname: "/meal-planner",
         params: { date: date.toDateString(), note: "true" },
       });
+      return;
     }
 
     if (plan.recipeId) {
+      setSelectedMealPlan(undefined);
       router.navigate({
         pathname: "/recipes/[id]",
         params: { id: plan.recipeId },

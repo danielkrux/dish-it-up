@@ -6,14 +6,14 @@ function useGroceryListMenu() {
   const deleteMutation = useDeleteGroceryItems();
 
   function handleDelete(onlyCompleted = false) {
-    const allIds = groceries.data?.map((g) => g.id);
-    const completedIds = groceries.data
-      ?.filter((g) => g.completed)
-      .map((g) => g.id);
+    const allIds = groceries.data?.map((g) => g.id) ?? [];
+    const completedIds =
+      groceries.data?.filter((g) => g.completed).map((g) => g.id) ?? [];
 
-    if (!allIds || !completedIds) return;
+    const targetIds = onlyCompleted === true ? completedIds : allIds;
+    if (!targetIds.length) return;
 
-    deleteMutation.mutate(onlyCompleted ? completedIds : allIds);
+    deleteMutation.mutate(targetIds);
   }
 
   return { handleDelete };

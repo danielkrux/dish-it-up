@@ -234,6 +234,7 @@ async function resolveCategoryIds(
   refs: z.infer<typeof categoryRefSchema>[],
 ): Promise<string[]> {
   const uniqueIds = new Set<string>();
+  const ownedIdSet = new Set<string>();
   const requestedIds = refs
     .map((ref) => ref.id?.trim())
     .filter((id): id is string => Boolean(id));
@@ -247,11 +248,13 @@ async function resolveCategoryIds(
       );
     for (const row of owned) {
       uniqueIds.add(row.id);
+      ownedIdSet.add(row.id);
     }
   }
 
   for (const ref of refs) {
-    if (ref.id?.trim()) continue;
+    const refId = ref.id?.trim();
+    if (refId && ownedIdSet.has(refId)) continue;
     const trimmedName = ref.name?.trim();
     if (!trimmedName) continue;
 
@@ -655,12 +658,21 @@ export function createRecipeRoutes(
         .returning();
 
       const [latest] = await tx
-        .select({ latestCookedAt: sql<Date | null>`max(${cookLogs.cookedAt})` })
+        .select({ cookedAt: cookLogs.cookedAt })
         .from(cookLogs)
-        .where(and(eq(cookLogs.userId, user.id), eq(cookLogs.recipeId, recipeId)));
+        .where(and(eq(cookLogs.userId, user.id), eq(cookLogs.recipeId, recipeId)))
+        .orderBy(desc(cookLogs.cookedAt))
+        .limit(1);
+
+      const latestCookedAt =
+        latest?.cookedAt instanceof Date
+          ? latest.cookedAt
+          : latest?.cookedAt
+            ? new Date(latest.cookedAt)
+            : cookedAt;
 
       const recipeUpdate: Partial<typeof recipes.$inferInsert> = {
-        lastCookedAt: latest?.latestCookedAt ?? cookedAt,
+        lastCookedAt: latestCookedAt,
         updatedAt: new Date(),
       };
       if (input.rating !== undefined) {

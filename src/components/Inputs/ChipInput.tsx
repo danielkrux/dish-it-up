@@ -16,12 +16,19 @@ import type { InputBaseProps } from "./TextInputBase";
 
 type ChipInputProps = Omit<InputBaseProps, "value"> & {
   onAdd?: (value: ChipData) => void;
-  onRemove?: (vaue: ChipData) => void;
+  onRemove?: (value: ChipData) => void;
   data?: ChipData[];
   label: string;
   value?: ChipData[];
   className?: string;
 };
+
+function isSameChip(a: ChipData, b: ChipData): boolean {
+  if (a.value && b.value && a.value === b.value) return true;
+  const aLabel = a.label?.trim().toLowerCase();
+  const bLabel = b.label?.trim().toLowerCase();
+  return Boolean(aLabel && bLabel && aLabel === bLabel);
+}
 
 function ChipInput({
   onAdd,
@@ -34,10 +41,10 @@ function ChipInput({
   const [inputValue, setInputValue] = useState("");
 
   function handleSuggestionPress(chipValue: string) {
-    const item = data?.find((item) => item.value === chipValue);
+    const item = data?.find((entry) => entry.value === chipValue);
     if (!item) return;
 
-    if (value.find((i) => i.value === item.value)) {
+    if (value.some((entry) => isSameChip(entry, item))) {
       onRemove?.(item);
     } else {
       onAdd?.(item);
@@ -45,22 +52,23 @@ function ChipInput({
   }
 
   function handleSelectChipPress(chipValue: string) {
-    const item = value?.find((item) => item.value === chipValue);
+    const item = value.find((entry) => entry.value === chipValue);
     if (!item) return;
 
     onRemove?.(item);
   }
 
   function handleAddChip(e: TextInputSubmitEditingEvent) {
-    const value = e.nativeEvent.text;
-    onAdd?.({ label: value, value: nanoid() });
+    const trimmed = e.nativeEvent.text.trim();
+    if (!trimmed) return;
+    onAdd?.({ label: trimmed, value: nanoid() });
     setInputValue("");
   }
 
   function handleKeyPress(e: TextInputKeyPressEvent) {
-    if (e.nativeEvent.key === Key.Backspace && inputValue?.length === 0) {
+    if (e.nativeEvent.key === Key.Backspace && inputValue.length === 0) {
       const lastItem = value[value.length - 1];
-      onRemove?.(lastItem);
+      if (lastItem) onRemove?.(lastItem);
     }
   }
 
@@ -68,9 +76,9 @@ function ChipInput({
     <View className={className}>
       <Label>{label}</Label>
       <View className="mt-0 flex-row flex-wrap gap-1 rounded-lg items-center py-1 bg-gray-50 border border-gray-100 dark:bg-gray-900 dark:border-gray-800 pl-1.5">
-        {value?.map((item, i) => (
+        {value.map((item, i) => (
           <Chip
-            key={`${item}-${i}`}
+            key={item.value || `${item.label}-${i}`}
             {...item}
             onPress={handleSelectChipPress}
             isSelected
@@ -95,11 +103,11 @@ function ChipInput({
         contentContainerStyle={styles.suggestions}
       >
         {data?.map((item, i) => {
-          if (value.find((i) => i.value === item.value)) return;
+          if (value.some((entry) => isSameChip(entry, item))) return null;
 
           return (
             <Chip
-              key={`${item.value}-${i}`}
+              key={item.value || `${item.label}-${i}`}
               {...item}
               onPress={handleSuggestionPress}
             />
