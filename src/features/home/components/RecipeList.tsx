@@ -18,9 +18,16 @@ const skeletonData = Array.from({ length: 10 }).map((_, i) => ({
 export type RecipeListProps = {
   data: Recipe[] | undefined;
   isLoading: boolean;
+  ListHeaderComponent?: React.JSX.Element;
+  ListEmptyComponent?: React.JSX.Element;
 };
 
-function RecipeList({ data, isLoading }: RecipeListProps) {
+function RecipeList({
+  data,
+  isLoading,
+  ListHeaderComponent,
+  ListEmptyComponent,
+}: RecipeListProps) {
   const router = useRouter();
   const searchParams = useLocalSearchParams<HomeSearchParams>();
 
@@ -43,7 +50,7 @@ function RecipeList({ data, isLoading }: RecipeListProps) {
       if (isLoading) {
         return (
           <Animated.View
-            className="h-20 bg-gray-100 rounded-2xl dark:bg-gray-900"
+            className="mx-3 md:mx-0 h-20 bg-gray-100 rounded-2xl dark:bg-gray-900"
             entering={FadeIn}
             exiting={FadeOut}
           />
@@ -53,6 +60,7 @@ function RecipeList({ data, isLoading }: RecipeListProps) {
       return (
         <Animated.View
           testID={`recipe-card-${index}`}
+          className="px-3 md:px-0"
           entering={FadeIn}
           exiting={FadeOut}
         >
@@ -66,12 +74,16 @@ function RecipeList({ data, isLoading }: RecipeListProps) {
   return (
     <FlatList
       contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       testID="recipe-list"
       data={data ?? (skeletonData as unknown as Recipe[])}
       renderItem={renderItem}
       keyExtractor={extractKey}
+      ListHeaderComponent={ListHeaderComponent}
+      ListEmptyComponent={ListEmptyComponent}
       contentContainerClassName="gap-y-4 pb-24"
-      className="px-3 md:px-8 md:pt-10 native:md:pt-0"
+      className="md:px-8 md:pt-10 native:md:pt-0"
     />
   );
 }

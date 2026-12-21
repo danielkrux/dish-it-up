@@ -1,125 +1,102 @@
-import { Button, Host, Image, Menu } from "@expo/ui/swift-ui";
-import { GlassContainer, GlassView } from "expo-glass-effect";
-import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
-import {
-  Keyboard,
-  Pressable,
-  TextInput,
-  type TextInputInstance,
-} from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Pressable, ScrollView, View } from "react-native";
 
-import Icon from "~/components/Icon";
-import { colors } from "~/theme";
-
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { SearchBar } from "~/components/SearchBar";
+import Text from "~/components/Text";
 import useFilterRecipes from "~/features/home/hooks/useFilterRecipes";
-import useSortRecipes from "~/features/home/hooks/useSortRecipes";
+import type { HomeSearchParams } from "~/features/home/types";
+import { useThemeConfig } from "~/hooks/useThemeConfig";
+import { colors } from "~/theme";
 import { cn } from "~/utils/tailwind";
 
-function SeachAndFilter({ className }: { className?: string }) {
+type SearchAndFilterProps = {
+  className?: string;
+  contentPaddingHorizontal?: number;
+};
+
+function SearchAndFilter({
+  className,
+  contentPaddingHorizontal,
+}: SearchAndFilterProps) {
   const router = useRouter();
+  const theme = useThemeConfig();
+  const { q } = useLocalSearchParams<HomeSearchParams>();
+  const query = typeof q === "string" ? q : "";
 
-  const ref = useRef<TextInputInstance>(null);
-  const [isSearching, setIsSearching] = useState(false);
-
-  const { sortOptions, handleSort, isSelected } = useSortRecipes();
   const filter = useFilterRecipes();
 
-  function cancelSearch() {
-    setIsSearching(false);
-    Keyboard.dismiss();
+  function handleChangeQuery(text: string) {
+    router.setParams({ q: text || undefined });
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      keyboardVerticalOffset={10}
-      className={cn(className)}
-    >
-      <GlassContainer className="flex-row items-center gap-1" spacing={10}>
-        <GlassView
-          className="flex-1 rounded-full flex-row gap-6 items-center"
-          isInteractive
+    <View className={cn("gap-2", className)}>
+      <SearchBar
+        placeholder="Search recipes"
+        value={query}
+        onChangeText={handleChangeQuery}
+        style={
+          contentPaddingHorizontal
+            ? { marginHorizontal: contentPaddingHorizontal }
+            : undefined
+        }
+      />
+      {filter.data && filter.data.length > 1 && (
+        <ScrollView
+          horizontal
+          keyboardShouldPersistTaps="handled"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            gap: 8,
+            alignItems: "center",
+            paddingVertical: 4,
+            paddingHorizontal: contentPaddingHorizontal ?? 0,
+          }}
         >
-          <Pressable onPress={() => ref.current?.focus()} className="pl-5">
-            <Icon name="Search" className=" text-black" />
-          </Pressable>
-          <TextInput
-            ref={ref}
-            placeholder="Search recipes"
-            className="pr-5 py-4 text-base font-body w-full "
-            onFocus={() => setIsSearching(true)}
-            onBlur={() => setIsSearching(false)}
-            placeholderTextColor={colors.gray[900]}
-            cursorColor={colors.primary[500]}
-            selectionColor={colors.primary[500]}
-            onChangeText={(text) => {
-              router.setParams({ q: text });
-            }}
-          />
-        </GlassView>
-        {isSearching && (
-          <Pressable onPress={cancelSearch}>
-            <GlassView className="p-3 rounded-full" isInteractive>
-              <Host
+          {filter.data.map((category) => {
+            const selected = filter.isSelected(category);
+
+            return (
+              <Pressable
+                key={category.value}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                hitSlop={4}
+                onPress={() => filter.onFilter(category)}
                 style={{
-                  width: 35,
-                  height: 35,
-                  left: -20,
-                  transform: [{ rotate: "90deg" }],
+                  backgroundColor: selected
+                    ? theme.colors.primary
+                    : theme.dark
+                      ? colors.gray[900]
+                      : colors.gray[50],
+                  paddingHorizontal: 14,
+                  paddingVertical: 8,
+                  borderRadius: 24,
+                  borderWidth: 1,
+                  borderColor: selected
+                    ? theme.colors.primary
+                    : theme.dark
+                      ? colors.gray[800]
+                      : colors.gray[200],
                 }}
               >
-                <Image systemName="xmark" color="black" />
-              </Host>
-            </GlassView>
-          </Pressable>
-        )}
-        {!isSearching && (
-          <Host>
-            <Menu
-              label={
-                <GlassView className="p-3 rounded-full" isInteractive>
-                  <Host
-                    style={{
-                      width: 35,
-                      height: 35,
-                      transform: [{ rotate: "90deg" }],
-                    }}
-                  >
-                    <Image systemName="ellipsis" color="black" />
-                  </Host>
-                </GlassView>
-              }
-            >
-              <Menu label="Sort..." systemImage="arrow.up.arrow.down">
-                {sortOptions.map((option) => (
-                  <Button
-                    key={option.value}
-                    systemImage={isSelected(option) ? "checkmark" : undefined}
-                    onPress={() => handleSort(option.value)}
-                    label={option.label}
-                  />
-                ))}
-              </Menu>
-              <Menu label="Filter..." systemImage="line.horizontal.3.decrease">
-                {filter.data?.map((category) => (
-                  <Button
-                    key={category.value}
-                    onPress={() => filter.onFilter(category)}
-                    systemImage={
-                      filter.isSelected(category) ? "checkmark" : undefined
-                    }
-                    label={category.label}
-                  />
-                ))}
-              </Menu>
-            </Menu>
-          </Host>
-        )}
-      </GlassContainer>
-    </KeyboardAvoidingView>
+                <Text
+                  className={cn(
+                    "text-sm font-body-bold",
+                    selected
+                      ? "text-white dark:text-gray-950"
+                      : "text-gray-900 dark:text-gray-100",
+                  )}
+                >
+                  {category.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
-export default SeachAndFilter;
+export default SearchAndFilter;

@@ -9,11 +9,14 @@ import { useIncomingShare } from "expo-sharing";
 import { useCallback, useEffect } from "react";
 import { Platform, View } from "react-native";
 
+import Button from "~/components/Button";
 import Icon from "~/components/Icon";
 import Text from "~/components/Text";
 import RecipeList from "~/features/home/components/RecipeList";
-import SeachAndFilter from "~/features/home/components/SearchAndFilter";
+import SearchAndFilter from "~/features/home/components/SearchAndFilter";
+import { DEFAULT_FILTER } from "~/features/home/home.constants";
 import { filterRecipesByCategory } from "~/features/home/home.utils";
+import useSortRecipes from "~/features/home/hooks/useSortRecipes";
 import type { HomeSearchParams } from "~/features/home/types";
 import recipeKeys from "~/features/recipe/recipe.queryKeys";
 import { getRecipes, getRecipesCount } from "~/features/recipe/recipe.service";
@@ -26,6 +29,7 @@ export default function Home() {
   const { q, c, s } = useLocalSearchParams<HomeSearchParams>();
   const query = q;
   const sortBy = s;
+  const { sortOptions, handleSort, isSelected } = useSortRecipes();
 
   const { data: count } = useQuery(recipeKeys.count, getRecipesCount);
 
@@ -33,6 +37,7 @@ export default function Home() {
     recipeKeys.list(query, sortBy),
     () => getRecipes(query, sortBy),
     {
+      keepPreviousData: true,
       select: useCallback(
         (data: Recipe[]) => filterRecipesByCategory(data, c),
         [c],
@@ -81,13 +86,51 @@ export default function Home() {
   return (
     <>
       <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu
+          icon="arrow.up.arrow.down"
+          title="Sort"
+          accessibilityLabel="Sort recipes"
+        >
+          {sortOptions.map((option) => (
+            <Stack.Toolbar.MenuAction
+              key={option.value}
+              isOn={isSelected(option)}
+              onPress={() => handleSort(option.value)}
+            >
+              {option.label}
+            </Stack.Toolbar.MenuAction>
+          ))}
+        </Stack.Toolbar.Menu>
         <Stack.Toolbar.Button
           icon="plus"
           onPress={() => router.push("/recipes/add")}
         />
       </Stack.Toolbar>
-      <RecipeList data={data} isLoading={isLoading} />
-      <SeachAndFilter className="absolute bottom-[90px] w-screen px-6" />
+      <RecipeList
+        data={data}
+        isLoading={isLoading}
+        ListHeaderComponent={
+          <SearchAndFilter contentPaddingHorizontal={12} className="pt-2 pb-1" />
+        }
+        ListEmptyComponent={
+          !isLoading && data?.length === 0 ? (
+            <View className="items-center pt-10 px-6 gap-2">
+              <Text type="header" size="l" className="text-center">
+                No recipes found
+              </Text>
+              <Button
+                variant="ghost"
+                className="self-center"
+                onPress={() =>
+                  router.setParams({ q: undefined, c: DEFAULT_FILTER })
+                }
+              >
+                Clear filters
+              </Button>
+            </View>
+          ) : undefined
+        }
+      />
     </>
   );
 }

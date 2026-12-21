@@ -80,17 +80,19 @@ function RecipeSelectList({
           data={data}
           renderItem={renderRecipe}
           keyExtractor={keyExtractor}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerClassName="gap-4 px-5 pb-20"
           ListHeaderComponent={
-            <>
-              <Text className="mb-2 mt-2 text-3xl" type="header">
+            <View className="gap-2">
+              <Text className="mt-2 text-3xl" type="header">
                 Select Recipes for{" "}
                 <Text className="text-acapulco-400 font-display text-3xl">
                   {format(date, "EEEE")}
                 </Text>
               </Text>
               <SearchAndFilter />
-            </>
+            </View>
           }
         />
       ) : (

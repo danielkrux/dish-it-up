@@ -17,7 +17,10 @@
     },
     "preview": {
       "channel": "preview",
-      "distribution": "internal"
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.dishitup.app"
+      }
     },
     "production": {
       "channel": "production",

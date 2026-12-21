@@ -38,7 +38,9 @@ function useFilterRecipes() {
     );
   }
 
-  return { data, onFilter, isSelected };
+  const hasActiveFilter = Boolean(params.c && params.c !== DEFAULT_FILTER);
+
+  return { data, onFilter, isSelected, hasActiveFilter };
 }
 
 export default useFilterRecipes;
