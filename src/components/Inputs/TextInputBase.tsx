@@ -1,4 +1,3 @@
-import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import {
   Animated,
@@ -16,7 +15,6 @@ import Label from "./Label";
 export type InputBaseProps = Omit<RNTextInputProps, "value"> & {
   containerClassName?: string;
   inputContainerClassName?: string;
-  bottomSheet?: boolean;
   value?: string | null;
   label?: string;
   error?: string;
@@ -25,7 +23,6 @@ export type InputBaseProps = Omit<RNTextInputProps, "value"> & {
 const InputBase = forwardRef<RNTextInput, InputBaseProps>(
   (
     {
-      bottomSheet,
       containerClassName,
       inputContainerClassName,
       value,
@@ -42,8 +39,6 @@ const InputBase = forwardRef<RNTextInput, InputBaseProps>(
     // biome-ignore lint/style/noNonNullAssertion: imperative handle exposes inner TextInput ref
     useImperativeHandle(ref, () => innerRef.current!);
 
-    const InputComponent = bottomSheet ? BottomSheetTextInput : RNTextInput;
-
     return (
       <View className={cn("self-stretch", containerClassName)}>
         {label ? <Label>{label}</Label> : null}
@@ -55,7 +50,7 @@ const InputBase = forwardRef<RNTextInput, InputBaseProps>(
             inputContainerClassName,
           )}
         >
-          <InputComponent
+          <RNTextInput
             ref={innerRef}
             value={value ?? undefined}
             onFocus={onFocus}

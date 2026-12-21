@@ -1,6 +1,6 @@
 import { Redirect, Stack } from "expo-router";
-
 import { Platform, View } from "react-native";
+
 import useAuth from "~/hooks/useAuth";
 import { useAppTheme } from "~/hooks/useThemeConfig";
 import { isTablet, isWeb } from "~/theme";
@@ -16,6 +16,18 @@ function Layout() {
   if (!session) {
     return <Redirect href="/auth/sign-in" />;
   }
+
+  const settingsScreenOptions = {
+    headerTransparent: false,
+    headerShadowVisible: false,
+    headerStyle: { backgroundColor: appTheme.colors.background },
+    headerTintColor: appTheme.colors.foreground,
+    headerTitleStyle: {
+      fontFamily: "Fraunces-Bold",
+      color: appTheme.colors.foreground,
+    },
+    contentStyle: { backgroundColor: appTheme.colors.background },
+  };
 
   return (
     <View
@@ -41,6 +53,7 @@ function Layout() {
           options={{
             presentation: "modal",
             headerShown: false,
+            contentStyle: { backgroundColor: appTheme.colors.background },
             animation: Platform.select({
               android: "fade_from_bottom",
               ios: "default",
@@ -51,24 +64,28 @@ function Layout() {
           name="settings/index"
           options={{
             title: "Settings",
+            ...settingsScreenOptions,
           }}
         />
         <Stack.Screen
           name="settings/categories"
           options={{
-            title: "Manage Categories",
+            title: "Categories",
+            ...settingsScreenOptions,
           }}
         />
         <Stack.Screen
           name="settings/privacy-policy"
           options={{
             title: "Privacy Policy",
+            ...settingsScreenOptions,
           }}
         />
         <Stack.Screen
           name="settings/terms-conditions"
           options={{
             title: "Terms & Conditions",
+            ...settingsScreenOptions,
           }}
         />
       </Stack>

@@ -23,11 +23,7 @@
   "dependencies": {
     "@better-auth/expo": "^1.7.30",
     "@dev-plugins/react-query": "~0.2.0",
-    "@expo-google-fonts/dev": "^0.2.3",
-    "@expo-google-fonts/josefin-sans": "^0.2.3",
-    "@expo-google-fonts/noto-sans": "^0.2.3",
     "@expo/ui": "~58.0.21",
-    "@gorhom/bottom-sheet": "^5.2.6",
     "@gorhom/portal": "^1.0.14",
     "@hookform/resolvers": "^3.10.0",
     "@lodev09/react-native-true-sheet": "^4.2.3",

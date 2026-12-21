@@ -1,105 +1,139 @@
 import { useQuery } from "@tanstack/react-query";
-import { FlatList, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Alert, FlatList, View } from "react-native";
 
-import FloatingButton from "~/components/FloatingButton";
+import Button from "~/components/Button";
 import Icon from "~/components/Icon";
 import IconButton from "~/components/IconButton";
-import Modal from "~/components/Modal";
 import Text from "~/components/Text";
 import { CATEGORIES_QUERY_KEY } from "~/features/app/app.constants";
-import useCreateCategory from "~/features/recipe/hooks/useCreateCategory";
+import { CategoryFormSheet } from "~/features/recipe/components/CategoryFormSheet";
 import useDeleteCategory from "~/features/recipe/hooks/useDeleteCategory";
-import useUpdateCategory from "~/features/recipe/hooks/useUpdateCategory";
 import { getCategories } from "~/features/recipe/recipe.service";
-import theme from "~/theme";
+import type { CategoryWithCount } from "~/features/recipe/recipe.types";
+import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 
-export default function Settings() {
-  const { data } = useQuery([CATEGORIES_QUERY_KEY], getCategories);
+export default function CategoriesSettings() {
+  const appTheme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const { data: categories = [], isLoading } = useQuery(
+    [CATEGORIES_QUERY_KEY],
+    getCategories,
+  );
   const deleteCategoryMutation = useDeleteCategory();
-  const editCategoryMutation = useUpdateCategory();
-  const createCategoryMutation = useCreateCategory();
 
-  function addCategory() {
-    Modal.show({
-      title: "Add Category",
-      description: "Enter a name for the new category",
-      withPrompt: true,
-      onConfirm: (value) => createCategoryMutation.mutate(value),
-    });
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [editingCategory, setEditingCategory] =
+    useState<CategoryWithCount | null>(null);
+
+  function handleAdd() {
+    setEditingCategory(null);
+    setSheetOpen(true);
   }
 
-  function updateCategory(id: string, name?: string | null) {
-    Modal.show({
-      title: "Edit Category",
-      description: "Enter a name for this category",
-      withPrompt: true,
-      defaultValue: name,
-      onConfirm: (value) => editCategoryMutation.mutate({ id, name: value }),
-    });
+  function handleEdit(category: CategoryWithCount) {
+    setEditingCategory(category);
+    setSheetOpen(true);
   }
 
-  function deleteCategory(id: string) {
-    Modal.show({
-      title: "Delete Category",
-      description: "Are you sure you want to delete this category?",
-      onConfirm: () => deleteCategoryMutation.mutate(id),
-    });
+  function handleDelete(category: CategoryWithCount) {
+    const count = category.numberOfRecipes;
+    const message =
+      count === 0
+        ? `Remove "${category.name}" from your cookbook? No recipes use this category.`
+        : `Remove "${category.name}" from ${count} recipe${count === 1 ? "" : "s"}? Your recipes will stay in your cookbook.`;
+
+    Alert.alert("Delete category?", message, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete category",
+        style: "destructive",
+        onPress: () => deleteCategoryMutation.mutate(category.id),
+      },
+    ]);
   }
 
   return (
-    <>
-      {data?.length ? (
-        <FlatList
-          data={data}
-          ItemSeparatorComponent={() => (
-            <View className="h-[1] border-b-gray-100 dark:border-b-gray-900 border-b" />
-          )}
-          renderItem={({ item: category }) => (
-            <View key={category.id} style={styles.category}>
-              <Text>{category.name}</Text>
-              <View style={styles.actions}>
-                <IconButton
-                  onPress={() => updateCategory(category.id, category.name)}
-                  icon="Pencil"
-                  size="medium"
-                />
-                <IconButton
-                  onPress={() => deleteCategory(category.id)}
-                  icon="Trash2"
-                  size="medium"
-                />
+    <View className="flex-1 bg-background">
+      <FlatList
+        data={categories}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 24,
+          flexGrow: categories.length === 0 ? 1 : undefined,
+        }}
+        ListHeaderComponent={
+          <Text variant="body" tone="secondary" className="mb-4">
+            Organize your cookbook. A recipe can belong to more than one
+            category.
+          </Text>
+        }
+        renderItem={({ item: category }) => {
+          const count = category.numberOfRecipes;
+          return (
+            <View className="flex-row items-center gap-3 py-3.5 border-b border-border">
+              <Icon name="Tag" size={20} color={appTheme.colors.accent} />
+              <View className="flex-1 gap-0.5">
+                <Text variant="body" weight="bold">
+                  {category.name}
+                </Text>
+                <Text variant="caption" tone="secondary">
+                  {count} recipe{count === 1 ? "" : "s"}
+                </Text>
               </View>
+              <IconButton
+                icon="Pencil"
+                size="sm"
+                accessibilityLabel={`Rename ${category.name}`}
+                onPress={() => handleEdit(category)}
+              />
+              <IconButton
+                icon="Trash2"
+                size="sm"
+                iconColor={appTheme.colors.danger}
+                accessibilityLabel={`Delete ${category.name}`}
+                onPress={() => handleDelete(category)}
+              />
             </View>
-          )}
+          );
+        }}
+        ListEmptyComponent={
+          !isLoading ? (
+            <View className="flex-1 items-center justify-center px-6 py-12 gap-2.5">
+              <Icon name="Tags" size={40} color={appTheme.colors.accent} />
+              <Text variant="subheading" className="text-center mt-1">
+                No categories yet
+              </Text>
+              <Text variant="body" tone="secondary" className="text-center">
+                Add a category to group recipes by meal, occasion, or cuisine.
+              </Text>
+            </View>
+          ) : undefined
+        }
+      />
+
+      <View
+        className="border-t border-border bg-background px-5 pt-3"
+        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+      >
+        <Button
+          label="Add category"
+          icon="Plus"
+          variant="primary"
+          fullWidth
+          onPress={handleAdd}
         />
-      ) : (
-        <View className="bg-gray-100 dark:bg-gray-900 rounded-lg mx-3 p-10 py-12 mt-12 items-center">
-          <Icon className="mb-5" name="Tag" size={64} />
-          <Text type="header" size="l" className="text-center mb-2">
-            You don&apos;t have any categories yet!
-          </Text>
-          <Text className="text-center">
-            You can create a category with the button below.
-          </Text>
-        </View>
-      )}
-      <FloatingButton useSafeArea onPress={addCategory}>
-        Add Category
-      </FloatingButton>
-    </>
+      </View>
+
+      <CategoryFormSheet
+        open={sheetOpen}
+        onDismiss={() => setSheetOpen(false)}
+        initialCategory={editingCategory}
+        existingNames={categories.map((c) => c.name)}
+      />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  category: {
-    paddingVertical: theme.spacing.s,
-    paddingHorizontal: theme.spacing.m,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  actions: {
-    gap: theme.spacing.s,
-    flexDirection: "row",
-  },
-});

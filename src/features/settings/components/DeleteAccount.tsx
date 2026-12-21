@@ -1,7 +1,7 @@
-import React from "react";
+import { Alert } from "react-native";
 import Toast from "react-native-toast-message";
-import ListButton from "~/components/ListButton";
-import Modal from "~/components/Modal";
+
+import { ListItem } from "~/components/list";
 import { deleteAccount } from "~/features/auth/auth.service";
 
 function DeleteAccount() {
@@ -14,25 +14,35 @@ function DeleteAccount() {
         text2: "We're sorry to see you go",
       });
     } catch {
-      Toast.show({ type: "error", text1: "Could not confirm account deletion. Please try again." });
+      Toast.show({
+        type: "error",
+        text1: "Could not confirm account deletion. Please try again.",
+      });
     }
   }
 
   function handleShowConfirmation() {
-    Modal.show({
-      title: "Delete Account?",
-      description:
-        "This action cannot be undone. This will permanently delete your account and remove your data from our servers.",
-      onConfirm: handleDeleteAccount,
-    });
+    Alert.alert(
+      "Delete account?",
+      "This permanently deletes your account and all of its data, including recipes, meal plans, and groceries. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete account",
+          style: "destructive",
+          onPress: handleDeleteAccount,
+        },
+      ],
+    );
   }
 
   return (
-    <ListButton
-      label="Delete Account"
-      onPress={handleShowConfirmation}
+    <ListItem
       icon="UserRoundX"
-      className="mx-4 mt-12"
+      label="Delete account"
+      tone="danger"
+      showChevron
+      onPress={handleShowConfirmation}
     />
   );
 }

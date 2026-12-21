@@ -1,7 +1,6 @@
 import "react-native-get-random-values";
 import "react-native-url-polyfill/auto";
 
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { PortalProvider } from "@gorhom/portal";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
@@ -68,22 +67,20 @@ export default function Root() {
         >
           <PortalProvider>
             <KeyboardProvider>
-              <BottomSheetModalProvider>
-                <AuthProvider>
-                  <StatusBar style={appTheme.isDark ? "light" : "dark"} />
-                  <Head>
-                    <meta property="expo:handoff" content="true" />
-                    <meta
-                      name="apple-itunes-app"
-                      content="app-id=6474765614"
-                    />
-                    <link rel="manifest" href="/manifest.json" />
-                  </Head>
-                  <Slot />
-                  <Toast config={toastConfig} topOffset={0} />
-                  <Modal />
-                </AuthProvider>
-              </BottomSheetModalProvider>
+              <AuthProvider>
+                <StatusBar style={appTheme.isDark ? "light" : "dark"} />
+                <Head>
+                  <meta property="expo:handoff" content="true" />
+                  <meta
+                    name="apple-itunes-app"
+                    content="app-id=6474765614"
+                  />
+                  <link rel="manifest" href="/manifest.json" />
+                </Head>
+                <Slot />
+                <Toast config={toastConfig} topOffset={0} />
+                <Modal />
+              </AuthProvider>
             </KeyboardProvider>
           </PortalProvider>
         </PersistQueryClientProvider>
