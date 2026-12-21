@@ -1,12 +1,12 @@
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Stack, router, useGlobalSearchParams } from "expo-router";
-import { useRef } from "react";
+import { useState } from "react";
 import { Platform, View } from "react-native";
 
 import IconButton from "~/components/IconButton";
 import Text from "~/components/Text";
 import type { HomeSearchParams } from "~/features/home/types";
 import LogRecipe from "~/features/recipe/components/LogRecipe";
+import { PlanRecipeSheet } from "~/features/recipe/components/PlanRecipeSheet";
 import RecipeDetailMenu from "~/features/recipe/components/RecipeDetail/Menu";
 import RecipeDetail from "~/features/recipe/components/RecipeDetail/RecipeDetail";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
@@ -14,7 +14,8 @@ import { useAppTheme } from "~/hooks/useThemeConfig";
 import theme, { isTablet, isWeb } from "~/theme";
 
 export default function HomeTabLayout() {
-  const ref = useRef<BottomSheetModal>(null);
+  const [logSheetOpen, setLogSheetOpen] = useState(false);
+  const [planSheetOpen, setPlanSheetOpen] = useState(false);
   const appTheme = useAppTheme();
 
   const params = useGlobalSearchParams<HomeSearchParams>();
@@ -113,10 +114,7 @@ export default function HomeTabLayout() {
           className="flex-1 pt-0 bg-background"
         >
           <View className="flex-row justify-between items-start px-4 py-2">
-            <Text
-              variant="title"
-              className="max-w-screen-md leading-snug"
-            >
+            <Text variant="title" className="max-w-screen-md leading-snug">
               {data?.name}
             </Text>
             <View className="flex-row items-center gap-2 ml-auto">
@@ -128,14 +126,29 @@ export default function HomeTabLayout() {
               />
               <RecipeDetailMenu
                 recipeId={recipeId}
-                onShowLogRecipe={() => ref.current?.present()}
+                onShowLogRecipe={() => setLogSheetOpen(true)}
               />
             </View>
           </View>
-          <RecipeDetail testID="home-recipe-detail" id={recipeId} />
+          <RecipeDetail
+            testID="home-recipe-detail"
+            id={recipeId}
+            onOpenLogRecipe={() => setLogSheetOpen(true)}
+            onOpenPlanSheet={() => setPlanSheetOpen(true)}
+          />
         </View>
       )}
-      <LogRecipe recipeId={recipeId} ref={ref} />
+      <LogRecipe
+        open={logSheetOpen}
+        onDismiss={() => setLogSheetOpen(false)}
+        recipeId={recipeId}
+      />
+      <PlanRecipeSheet
+        open={planSheetOpen}
+        onDismiss={() => setPlanSheetOpen(false)}
+        recipeId={recipeId}
+        recipeName={data?.name}
+      />
     </View>
   );
 }

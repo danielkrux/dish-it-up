@@ -1,20 +1,25 @@
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useRef } from "react";
+import { useState } from "react";
+import { Platform, View } from "react-native";
 import Toast from "react-native-toast-message";
 
-import FloatingButton from "~/components/FloatingButton";
+import Button from "~/components/Button";
 import LogRecipe from "~/features/recipe/components/LogRecipe";
+import { PlanRecipeSheet } from "~/features/recipe/components/PlanRecipeSheet";
 import RecipeDetailMenu from "~/features/recipe/components/RecipeDetail/Menu";
 import RecipeDetail from "~/features/recipe/components/RecipeDetail/RecipeDetail";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
+import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 
 export default function RecipeDetailPage() {
-  const ref = useRef<BottomSheetModal>(null);
-
   const params = useLocalSearchParams<{ id: string }>();
   const id = params.id;
   const router = useRouter();
+  const appTheme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const [logSheetOpen, setLogSheetOpen] = useState(false);
+  const [planSheetOpen, setPlanSheetOpen] = useState(false);
 
   const { data } = useFetchRecipe(id);
 
@@ -29,42 +34,60 @@ export default function RecipeDetailPage() {
   function handleAddToMealPlan() {
     Toast.show({
       type: "success",
-      text1: "Recipe added to meal plan",
+      text1: "Added to meal plan",
     });
   }
 
   return (
-    <>
+    <View className="flex-1 bg-background">
       <Stack.Screen
         options={{
-          title: data?.name ?? "Recipe Detail",
+          title: "",
           headerShadowVisible: false,
-          headerTransparent: true,
-          headerLargeTitle: true,
-          headerTitleStyle: {
-            fontFamily: "Fraunces-Bold",
-          },
-          headerLargeTitleStyle: {
-            fontFamily: "Fraunces-Bold",
-          },
+          headerTransparent: Platform.OS === "ios",
+          headerStyle:
+            Platform.OS === "ios"
+              ? undefined
+              : { backgroundColor: appTheme.colors.background },
+          contentStyle: { backgroundColor: appTheme.colors.background },
         }}
       />
       <RecipeDetailMenu
-        onShowLogRecipe={ref.current?.present}
+        onShowLogRecipe={() => setLogSheetOpen(true)}
         onDeleteSucces={handleDeleteSuccess}
         onAddToMealPlan={handleAddToMealPlan}
         recipeId={id}
       />
-      <RecipeDetail id={id} logRecipeRef={ref} />
-      <FloatingButton
-        onPress={() => router.push(`/recipes/${id}/cook`)}
-        useBottomTabsSafeArea
-        icon="Play"
-        className="md:mb-2"
+      <View className="flex-1">
+        <RecipeDetail
+          id={id}
+          onOpenLogRecipe={() => setLogSheetOpen(true)}
+          onOpenPlanSheet={() => setPlanSheetOpen(true)}
+        />
+      </View>
+      <View
+        className="border-t border-border bg-background px-5 pt-3"
+        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
       >
-        Start cooking
-      </FloatingButton>
-      <LogRecipe recipeId={id} ref={ref} />
-    </>
+        <Button
+          label="Start cooking"
+          icon="Play"
+          variant="primary"
+          fullWidth
+          onPress={() => router.push(`/recipes/${id}/cook`)}
+        />
+      </View>
+      <LogRecipe
+        open={logSheetOpen}
+        onDismiss={() => setLogSheetOpen(false)}
+        recipeId={id}
+      />
+      <PlanRecipeSheet
+        open={planSheetOpen}
+        onDismiss={() => setPlanSheetOpen(false)}
+        recipeId={id}
+        recipeName={data?.name}
+      />
+    </View>
   );
 }

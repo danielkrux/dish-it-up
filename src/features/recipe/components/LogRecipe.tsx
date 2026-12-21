@@ -1,103 +1,227 @@
-import type { BottomSheetModal as _BottomSheetModal } from "@gorhom/bottom-sheet";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import React, { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
-import { Platform, View } from "react-native";
+import { format } from "date-fns";
+import { useState } from "react";
+import { Platform, TextInput, View } from "react-native";
 
-import BottomSheetModal from "~/components/BottomSheetModal";
-import Button from "~/components/Button";
-import StarRating from "~/components/StarRating";
+import { FormSheet } from "~/components/FormSheet";
+import Icon from "~/components/Icon";
+import { Pressable } from "~/components/Pressable";
 import Text from "~/components/Text";
-import { colors } from "~/theme";
+import { useAppTheme } from "~/hooks/useThemeConfig";
+import { fontFamilies } from "~/theme/typography";
 import useFetchRecipe from "../hooks/useFetchRecipe";
 import recipeKeys from "../recipe.queryKeys";
 import { logRecipe } from "../recipe.service";
 
-type Props = {
+export type LogRecipeProps = {
+  open: boolean;
+  onDismiss: () => void;
   recipeId: string | undefined;
   onSave?: () => void;
 };
 
-const TODAY = new Date();
+function toIsoDate(value: Date): string {
+  return format(value, "yyyy-MM-dd");
+}
 
-const LogRecipe = forwardRef<_BottomSheetModal, Props>(
-  ({ recipeId, onSave }, ref) => {
-    const innerRef = useRef<_BottomSheetModal>(null);
-    useImperativeHandle(ref, () => innerRef.current!);
+function parseLocalDate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const parsed = new Date(year, month, day);
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month ||
+    parsed.getDate() !== day
+  ) {
+    return null;
+  }
+  return parsed;
+}
 
-    const queryClient = useQueryClient();
-    const { data } = useFetchRecipe(recipeId);
-    const [date, setDate] = React.useState<Date>(
-      data?.lastCookedAt ? new Date(data.lastCookedAt) : TODAY,
-    );
-    const [stars, setStars] = React.useState<number | null>(
-      data?.rating ?? null,
-    );
+export function LogRecipe({
+  open,
+  onDismiss,
+  recipeId,
+  onSave,
+}: LogRecipeProps) {
+  const appTheme = useAppTheme();
+  const queryClient = useQueryClient();
+  const { data } = useFetchRecipe(recipeId);
+  const [date, setDate] = useState<Date>(() => new Date());
+  const [dateText, setDateText] = useState<string>(() => toIsoDate(new Date()));
+  const [showAndroidPicker, setShowAndroidPicker] = useState(false);
+  const [stars, setStars] = useState<number | null>(null);
+  const [prevSessionKey, setPrevSessionKey] = useState<string | null>(null);
 
-    useEffect(() => {
-      if (!data) return;
-      setDate(data.lastCookedAt ? new Date(data.lastCookedAt) : TODAY);
-      setStars(data.rating ?? null);
-    }, [data?.id, data?.lastCookedAt, data?.rating]);
+  const sessionKey = open
+    ? `${recipeId ?? ""}|${data?.id ?? ""}|${data?.lastCookedAt ?? ""}|${data?.rating ?? ""}`
+    : null;
 
-    const { mutate, isLoading } = useMutation({
-      mutationFn: () => {
-        if (!recipeId) throw new Error("No recipe selected");
-        const validRating =
-          stars !== null && stars >= 1 && stars <= 5 ? stars : undefined;
-        return logRecipe(recipeId, {
-          cookedAt: date.toISOString(),
-          rating: validRating,
-        });
-      },
-      onSuccess: () => {
-        queryClient.invalidateQueries(recipeKeys.all);
-        queryClient.invalidateQueries(recipeKeys.lastMade());
-        innerRef.current?.dismiss();
-        onSave?.();
-      },
-    });
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey);
+    if (open) {
+      const initialDate = data?.lastCookedAt
+        ? new Date(data.lastCookedAt)
+        : new Date();
+      const safeDate = Number.isNaN(initialDate.getTime())
+        ? new Date()
+        : initialDate;
+      setDate(safeDate);
+      setDateText(toIsoDate(safeDate));
+      setStars(data?.rating ?? null);
+      setShowAndroidPicker(false);
+    }
+  }
 
-    return (
-      <BottomSheetModal ref={innerRef}>
-        <Text className="font-display text-3xl mb-1">Log Recipe</Text>
-        <Text className="text-base text-gray-700 dark:text-gray-300">
-          {data?.name}
-        </Text>
-        {Platform.OS === "ios" && (
-          <View className="flex-row items-center mt-6 mb-6">
-            <Text className="text-base dark:text-gray-300">Last made on</Text>
+  const { mutate, isLoading } = useMutation({
+    mutationFn: () => {
+      if (!recipeId) throw new Error("No recipe selected");
+      const validRating =
+        stars !== null && stars >= 1 && stars <= 5 ? stars : undefined;
+      return logRecipe(recipeId, {
+        cookedAt: date.toISOString(),
+        rating: validRating,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(recipeKeys.all);
+      queryClient.invalidateQueries(recipeKeys.lastMade());
+      onDismiss();
+      onSave?.();
+    },
+  });
+
+  const today = new Date();
+  const webDateValid =
+    Platform.OS !== "web" || Boolean(parseLocalDate(dateText));
+
+  return (
+    <FormSheet
+      name="log-recipe"
+      open={open}
+      onDismiss={onDismiss}
+      title="Log recipe"
+      subtitle={data?.name}
+      submitLabel="Save"
+      submitting={isLoading}
+      submitDisabled={!recipeId || !webDateValid}
+      onSubmit={() => mutate()}
+    >
+      <View className="gap-6 pb-2">
+        <View className="gap-2">
+          <View className="flex-row items-center justify-between gap-3 min-h-[48px]">
+            <Text variant="body" weight="bold">
+              Last made on
+            </Text>
+            {Platform.OS === "ios" ? (
+              <DateTimePicker
+                value={date}
+                mode="date"
+                accentColor={appTheme.colors.primary}
+                maximumDate={today}
+                themeVariant={appTheme.colorScheme}
+                onChange={(_event, selectedDate) => {
+                  if (selectedDate) {
+                    setDate(selectedDate);
+                    setDateText(toIsoDate(selectedDate));
+                  }
+                }}
+              />
+            ) : Platform.OS === "android" ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Last made on ${format(date, "d MMM yyyy")}`}
+                onPress={() => setShowAndroidPicker(true)}
+                className="flex-row items-center gap-2 rounded-xl bg-surface px-4 min-h-[44px]"
+              >
+                <Icon
+                  name="CalendarDays"
+                  size={17}
+                  color={appTheme.colors.muted}
+                />
+                <Text variant="body">{format(date, "d MMM yyyy")}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          {Platform.OS === "android" && showAndroidPicker ? (
             <DateTimePicker
               value={date}
               mode="date"
-              accentColor={colors.primary[500]}
-              maximumDate={TODAY}
+              maximumDate={today}
               onChange={(_event, selectedDate) => {
-                setDate(selectedDate || date);
+                setShowAndroidPicker(false);
+                if (selectedDate) {
+                  setDate(selectedDate);
+                  setDateText(toIsoDate(selectedDate));
+                }
               }}
             />
-          </View>
-        )}
-        <View className="flex-row gap-2">
-          <Text className="text-base mb-2 dark:text-gray-300">Rating</Text>
-          <StarRating
-            initialValue={stars ? stars - 1 : -1}
-            onChange={(next) => setStars(next >= 1 && next <= 5 ? next : null)}
-          />
-        </View>
-        <Button
-          onPress={() => mutate()}
-          loading={isLoading}
-          className="mt-auto mb-3"
-          size="large"
-        >
-          Save
-        </Button>
-      </BottomSheetModal>
-    );
-  },
-);
+          ) : null}
 
-LogRecipe.displayName = "LogRecipe";
+          {Platform.OS === "web" ? (
+            <TextInput
+              accessibilityLabel="Last made on (YYYY-MM-DD)"
+              value={dateText}
+              onChangeText={(value) => {
+                setDateText(value);
+                const parsed = parseLocalDate(value);
+                if (parsed) setDate(parsed);
+              }}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={appTheme.colors.muted}
+              style={{
+                minHeight: 48,
+                borderRadius: 15,
+                paddingHorizontal: 14,
+                backgroundColor: appTheme.colors.surface,
+                color: appTheme.colors.foreground,
+                fontFamily: fontFamilies.body,
+                fontSize: 16,
+              }}
+            />
+          ) : null}
+        </View>
+
+        <View className="gap-2">
+          <Text variant="body" weight="bold">
+            Rating · optional
+          </Text>
+          <View className="flex-row items-center gap-1">
+            {[1, 2, 3, 4, 5].map((score) => {
+              const filled = score <= (stars ?? 0);
+              return (
+                <Pressable
+                  key={score}
+                  haptic="selection"
+                  accessibilityRole="button"
+                  accessibilityLabel={`${score} star${score === 1 ? "" : "s"}`}
+                  accessibilityState={{ selected: stars === score }}
+                  onPress={() => setStars((prev) => (prev === score ? null : score))}
+                  className="w-11 h-11 rounded-full items-center justify-center"
+                >
+                  <Icon
+                    name="Star"
+                    size={28}
+                    color={
+                      filled
+                        ? appTheme.colors.accent
+                        : appTheme.colors.border
+                    }
+                    fill={filled ? appTheme.colors.accent : "none"}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </View>
+    </FormSheet>
+  );
+}
 
 export default LogRecipe;

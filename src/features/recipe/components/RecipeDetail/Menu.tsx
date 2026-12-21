@@ -1,11 +1,12 @@
+import { format } from "date-fns";
 import { Stack, useRouter } from "expo-router";
-import React from "react";
 import { Alert, Linking } from "react-native";
 
-import { format } from "date-fns";
+import { useFavoriteRecipes } from "~/features/home/hooks/useFavoriteRecipes";
 import { useCreateMealPlan } from "~/features/meal-planner/hooks/useCreateMealPlan";
 import useDeleteRecipe from "~/features/recipe/hooks/useDeleteRecipe";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import { formatRelativeWithoutTime, getNextSevenDays } from "~/utils/date";
 
 type RecipeDetailMenuProps = {
@@ -22,7 +23,11 @@ function RecipeDetailMenu({
   onShowLogRecipe,
 }: RecipeDetailMenuProps) {
   const router = useRouter();
+  const appTheme = useAppTheme();
   const { data } = useFetchRecipe(recipeId);
+  const favorites = useFavoriteRecipes();
+  const isFav = favorites.isFavorite(recipeId);
+
   const deleteMutation = useDeleteRecipe(recipeId, {
     onSuccess: onDeleteSucces,
   });
@@ -34,7 +39,7 @@ function RecipeDetailMenu({
 
   function handleNavigateToEdit() {
     router.push({
-      pathname: `/recipes/[id]/edit`,
+      pathname: "/recipes/[id]/edit",
       params: {
         id: recipeId,
       },
@@ -43,15 +48,15 @@ function RecipeDetailMenu({
 
   function handleDelete() {
     Alert.alert(
-      "Delete recipe",
-      "Are you sure you want to delete this recipe?",
+      "Delete recipe?",
+      `Remove "${data?.name ?? "this recipe"}" from your cookbook and meal plan? This cannot be undone.`,
       [
         {
           text: "Cancel",
           style: "cancel",
         },
         {
-          text: "Delete",
+          text: "Delete recipe",
           style: "destructive",
           onPress: () => deleteMutation.mutate(),
         },
@@ -61,7 +66,15 @@ function RecipeDetailMenu({
 
   return (
     <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Menu icon="ellipsis">
+      <Stack.Toolbar.Button
+        icon={isFav ? "heart.fill" : "heart"}
+        tintColor={isFav ? appTheme.colors.primary : undefined}
+        accessibilityLabel={
+          isFav ? "Remove from favourites" : "Add to favourites"
+        }
+        onPress={() => favorites.toggleFavorite(recipeId)}
+      />
+      <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="Recipe options">
         <Stack.Toolbar.Menu inline>
           <Stack.Toolbar.MenuAction
             onPress={handleNavigateToEdit}
@@ -90,7 +103,7 @@ function RecipeDetailMenu({
             Log recipe
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
-        <Stack.Toolbar.Menu title="Add to mealplan" icon="book">
+        <Stack.Toolbar.Menu title="Add to meal plan" icon="calendar">
           {nextSevenDays.map((day) => (
             <Stack.Toolbar.MenuAction
               onPress={() =>

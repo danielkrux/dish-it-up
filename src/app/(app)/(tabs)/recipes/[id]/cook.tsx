@@ -1,51 +1,77 @@
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
+import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useRef } from "react";
-import { Platform, View } from "react-native";
-import type Animated from "react-native-reanimated";
-import { useAnimatedReaction, useSharedValue } from "react-native-reanimated";
+import { useCallback, useState } from "react";
+import { Platform, ScrollView, View } from "react-native";
 import Toast from "react-native-toast-message";
-import { scheduleOnRN } from "react-native-worklets";
+
 import Button from "~/components/Button";
 import IconButton from "~/components/IconButton";
-
+import Text from "~/components/Text";
 import IngredientsList from "~/features/cook-mode/components/IngredientsList";
-import StepsList from "~/features/cook-mode/components/StepsList";
+import Instruction from "~/features/cook-mode/components/Instruction";
 import useCookModeMatches from "~/features/cook-mode/hooks/useCookModeMatches";
 import LogRecipe from "~/features/recipe/components/LogRecipe";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
 import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
-import { SCREEN_HEIGHT } from "~/theme";
+import { isTablet } from "~/theme";
 
 function Cook() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = params.id;
   const { data } = useFetchRecipe(id);
 
-  const ref = useRef<Animated.FlatList<string>>(null);
-  const logRecipeRef = useRef<BottomSheetModal>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [completedIds, setCompletedIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [showAllIngredients, setShowAllIngredients] = useState(false);
+  const [logSheetOpen, setLogSheetOpen] = useState(false);
 
-  const [currentIndex, setCurrentIndex] = React.useState(0);
-  const index = useSharedValue(0);
-  const bottomSheetPosition = useSharedValue(SCREEN_HEIGHT * 0.65);
   const stepMatches = useCookModeMatches(data, currentIndex);
-
   const insets = useSafeAreaInsets();
-  const extraPadding = Platform.OS === "ios" ? 0 : 10;
 
   useKeepAwake();
 
-  useAnimatedReaction(
-    () => index.value,
-    (value) => {
-      const clampedIndex = Math.max(
-        0,
-        Math.min(value, (data?.instructions?.length ?? 0) - 1)
-      );
-      return scheduleOnRN(setCurrentIndex, Math.round(clampedIndex));
+  const instructions = data?.instructions ?? [];
+  const totalSteps = instructions.length;
+  const isLastStep = totalSteps > 0 && currentIndex >= totalSteps - 1;
+  const currentInstruction = instructions[currentIndex] ?? "";
+  const progressRatio =
+    totalSteps > 0 ? Math.min(1, (currentIndex + 1) / totalSteps) : 0;
+
+  const toggleIngredient = useCallback((ingredientId: string) => {
+    setCompletedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(ingredientId)) {
+        next.delete(ingredientId);
+      } else {
+        next.add(ingredientId);
+      }
+      return next;
+    });
+  }, []);
+
+  function goToStep(nextIndex: number) {
+    if (Platform.OS !== "web") {
+      impactAsync(ImpactFeedbackStyle.Light).catch(() => {});
     }
-  );
+    setCurrentIndex(nextIndex);
+  }
+
+  function handlePrevious() {
+    if (currentIndex > 0) {
+      goToStep(currentIndex - 1);
+    }
+  }
+
+  function handleNext() {
+    if (isLastStep || totalSteps === 0) {
+      setLogSheetOpen(true);
+      return;
+    }
+    goToStep(currentIndex + 1);
+  }
 
   function handleLogSave() {
     router.back();
@@ -56,38 +82,133 @@ function Cook() {
   }
 
   return (
-    <View
-      className="flex-1 md:mt-4 bg-white dark:bg-gray-950"
-      style={{ paddingTop: insets.top + extraPadding }}
-    >
-      <View className="flex-row mx-4 lg:mx-8 lg:mt-2 items-center justify-between ">
-        <IconButton icon="X" size="medium" onPress={() => router.back()} />
+    <View className="flex-1 bg-background">
+      <View
+        className="flex-row items-center justify-between px-5 pb-2"
+        style={{ paddingTop: Math.max(insets.top, 12) + 4 }}
+      >
+        <IconButton
+          icon="X"
+          size="md"
+          accessibilityLabel="Exit cooking"
+          onPress={() => router.back()}
+        />
+        <Text variant="body" weight="bold">
+          {totalSteps > 0
+            ? `Step ${currentIndex + 1} of ${totalSteps}`
+            : (data?.name ?? "Cooking")}
+        </Text>
         <Button
-          onPress={() => logRecipeRef.current?.present()}
-          variant="secondary"
+          label="Done"
+          size="sm"
+          variant="ghost"
+          fullWidth={false}
+          onPress={() => setLogSheetOpen(true)}
+        />
+      </View>
+
+      <View className="mx-5 mt-2 mb-4 h-[5px] rounded-full bg-surface overflow-hidden">
+        <View
+          className="h-full rounded-full bg-primary"
+          style={{ width: `${Math.round(progressRatio * 100)}%` }}
+        />
+      </View>
+
+      {isTablet ? (
+        <View className="flex-1 flex-row px-6 gap-8">
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {currentInstruction ? (
+              <Instruction
+                instruction={currentInstruction}
+                ingredients={data?.ingredients}
+                match={stepMatches[currentIndex]}
+              />
+            ) : (
+              <Text variant="body" tone="secondary">
+                No cooking instructions for this recipe yet.
+              </Text>
+            )}
+          </ScrollView>
+          <ScrollView
+            className="flex-[0.65]"
+            contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}
+            showsVerticalScrollIndicator={false}
+          >
+            <IngredientsList
+              currentInstruction={currentInstruction}
+              ingredients={data?.ingredients}
+              matchedIngredientIds={stepMatches[currentIndex]?.ingredientIds}
+              completedIds={completedIds}
+              onToggleIngredient={toggleIngredient}
+              expanded
+              showToggle={false}
+              onToggleExpanded={() => {}}
+            />
+          </ScrollView>
+        </View>
+      ) : (
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: 32,
+          }}
+          showsVerticalScrollIndicator={false}
         >
-          Done
-        </Button>
-      </View>
-      <View className="flex-1 md:flex-row">
-        <StepsList
-          ref={ref}
-          index={index}
-          data={data}
-          bottomSheetPosition={bottomSheetPosition}
-          currentIndex={currentIndex}
-          stepMatches={stepMatches}
+          {currentInstruction ? (
+            <Instruction
+              instruction={currentInstruction}
+              ingredients={data?.ingredients}
+              match={stepMatches[currentIndex]}
+            />
+          ) : (
+            <Text variant="body" tone="secondary" className="mb-6">
+              No cooking instructions for this recipe yet.
+            </Text>
+          )}
+          <IngredientsList
+            currentInstruction={currentInstruction}
+            ingredients={data?.ingredients}
+            matchedIngredientIds={stepMatches[currentIndex]?.ingredientIds}
+            completedIds={completedIds}
+            onToggleIngredient={toggleIngredient}
+            expanded={showAllIngredients}
+            onToggleExpanded={() => setShowAllIngredients((prev) => !prev)}
+          />
+        </ScrollView>
+      )}
+
+      <View
+        className="flex-row items-center gap-3 border-t border-border bg-background px-5 pt-3"
+        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+      >
+        {currentIndex > 0 ? (
+          <IconButton
+            icon="ArrowLeft"
+            size="lg"
+            accessibilityLabel="Previous step"
+            onPress={handlePrevious}
+          />
+        ) : null}
+        <Button
+          label={isLastStep || totalSteps === 0 ? "Finish cooking" : "Next step"}
+          icon={isLastStep || totalSteps === 0 ? "Check" : "ArrowRight"}
+          iconPosition={isLastStep || totalSteps === 0 ? "left" : "right"}
+          variant="primary"
+          fullWidth={false}
+          className="flex-1"
+          onPress={handleNext}
         />
-        <IngredientsList
-          currentInstruction={data?.instructions?.[currentIndex] ?? ""}
-          matchedIngredientIds={stepMatches[currentIndex]?.ingredientIds}
-          position={bottomSheetPosition}
-          ingredients={data?.ingredients}
-          className="md:py-6 md:px-4 md:m-8 md:mb-12 md:rounded-lg md:flex-[0.5]"
-        />
       </View>
+
       <LogRecipe
-        ref={logRecipeRef}
+        open={logSheetOpen}
+        onDismiss={() => setLogSheetOpen(false)}
         recipeId={data?.id}
         onSave={handleLogSave}
       />

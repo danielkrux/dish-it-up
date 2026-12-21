@@ -1,21 +1,37 @@
 import { Stack } from "expo-router";
 import { Platform } from "react-native";
+
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import theme from "~/theme";
 
-function GroceryListLayout() {
+function MealPlannerLayout() {
+  const appTheme = useAppTheme();
+
   return (
-    <Stack>
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerTintColor: appTheme.colors.foreground,
+        contentStyle: { backgroundColor: appTheme.colors.background },
+      }}
+    >
       <Stack.Screen
         name="index"
         options={{
           headerShadowVisible: false,
-          headerTitle: "Meal Planner",
-          title: "Meal Planner",
+          headerTransparent: Platform.OS === "ios",
+          headerTitle: "Meal plan",
+          title: "Meal plan",
           headerTitleStyle: {
             fontFamily: "Fraunces-Bold",
             fontSize: theme.fontSize.xxl,
-            fontWeight: "bold",
+            color: appTheme.colors.foreground,
           },
+          headerStyle:
+            Platform.OS === "ios"
+              ? undefined
+              : { backgroundColor: appTheme.colors.background },
+          contentStyle: { backgroundColor: appTheme.colors.background },
         }}
       />
       <Stack.Screen
@@ -23,6 +39,7 @@ function GroceryListLayout() {
         options={{
           presentation: "modal",
           headerShown: false,
+          contentStyle: { backgroundColor: appTheme.colors.background },
           animation: Platform.select({
             android: "fade_from_bottom",
             ios: "default",
@@ -33,4 +50,4 @@ function GroceryListLayout() {
   );
 }
 
-export default GroceryListLayout;
+export default MealPlannerLayout;
