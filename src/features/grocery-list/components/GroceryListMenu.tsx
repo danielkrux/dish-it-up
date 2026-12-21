@@ -25,7 +25,12 @@ function GroceryListMenu() {
           onPress={() => handleDelete(true)}
           label="Delete completed"
         />
-        <Button systemImage="trash" role="destructive" onPress={handleDelete} label="Delete all" />
+        <Button
+          systemImage="trash"
+          role="destructive"
+          onPress={() => handleDelete(false)}
+          label="Delete all"
+        />
       </Menu>
     </Host>
   );

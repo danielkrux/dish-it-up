@@ -28,42 +28,42 @@ describe("cook mode ingredient matching", () => {
 
   it("matches multi-word and prep-note ingredients without false partial-word hits", () => {
     const ingredients = [
-      { id: 1, name: "Red onion, finely chopped" },
-      { id: 2, name: "Extra virgin olive oil" },
+      { id: "1", name: "Red onion, finely chopped" },
+      { id: "2", name: "Extra virgin olive oil" },
     ];
     const match = matchStepIngredientsDeterministic(
       "Boil water, then add the onion and drizzle olive oil over top.",
       ingredients
     );
 
-    expect(match.ingredientIds).toEqual([1, 2]);
+    expect(match.ingredientIds).toEqual(["1", "2"]);
     expect(match.phrases).toEqual(expect.arrayContaining(["onion", "olive oil"]));
     expect(match.phrases.some((p) => p.toLowerCase() === "boil")).toBe(false);
   });
 
   it("handles singular/plural English and Dutch variants", () => {
     const dutchIngredients = [
-      { id: 1, name: "Tomaat" },
-      { id: 2, name: "Ui" },
+      { id: "1", name: "Tomaat" },
+      { id: "2", name: "Ui" },
     ];
     const dutchMatch = matchStepIngredientsDeterministic(
       "Voeg de tomaten en de uien toe.",
       dutchIngredients
     );
 
-    expect(dutchMatch.ingredientIds).toEqual([1, 2]);
+    expect(dutchMatch.ingredientIds).toEqual(["1", "2"]);
     expect(dutchMatch.phrases).toEqual(expect.arrayContaining(["tomaten", "uien"]));
 
     const englishIngredients = [
-      { id: 3, name: "Tomato" },
-      { id: 4, name: "Berry" },
+      { id: "3", name: "Tomato" },
+      { id: "4", name: "Berry" },
     ];
     const englishMatch = matchStepIngredientsDeterministic(
       "Fold in the tomatoes and fresh berries.",
       englishIngredients
     );
 
-    expect(englishMatch.ingredientIds).toEqual([3, 4]);
+    expect(englishMatch.ingredientIds).toEqual(["3", "4"]);
     expect(englishMatch.phrases).toEqual(
       expect.arrayContaining(["tomatoes", "berries"])
     );
@@ -71,22 +71,22 @@ describe("cook mode ingredient matching", () => {
 
   it("matches compound comma-separated ingredients and Dutch butter shorthands", () => {
     const kaassausIngredients = [
-      { id: 1, name: "roomboter" },
-      { id: 2, name: "peper, zout en nootmuskaat" },
+      { id: "1", name: "roomboter" },
+      { id: "2", name: "peper, zout en nootmuskaat" },
     ];
 
     const step1 = matchStepIngredientsDeterministic(
       "Smelt zachtjes de boter in een steelpan met dikke bodem.",
       kaassausIngredients
     );
-    expect(step1.ingredientIds).toEqual([1]);
+    expect(step1.ingredientIds).toEqual(["1"]);
     expect(step1.phrases).toEqual(expect.arrayContaining(["boter"]));
 
     const step4 = matchStepIngredientsDeterministic(
       "Breng op smaak met peper, zout en nootmuskaat.",
       kaassausIngredients
     );
-    expect(step4.ingredientIds).toEqual([2]);
+    expect(step4.ingredientIds).toEqual(["2"]);
     expect(
       matchStepIngredientsDeterministic(
         "Voeg peper en zout en nog wat nootmuskaat toe.",
@@ -120,8 +120,8 @@ describe("cook mode ingredient matching", () => {
   it("validates AI indices and phrases and handles empty steps", async () => {
     mockGetAvailability.mockReturnValue("available");
     const ingredients = [
-      { id: 11, name: "Garlic cloves" },
-      { id: 22, name: "Butter" },
+      { id: "11", name: "Garlic cloves" },
+      { id: "22", name: "Butter" },
     ];
 
     mockMatchWithAI.mockResolvedValueOnce({
@@ -134,7 +134,7 @@ describe("cook mode ingredient matching", () => {
       ingredients
     );
     expect(aiMatch).toEqual({
-      ingredientIds: [11],
+      ingredientIds: ["11"],
       phrases: ["garlic"],
     });
 
@@ -153,7 +153,7 @@ describe("cook mode ingredient matching", () => {
   });
 
   it("returns null on unavailable or native error", async () => {
-    const ingredients = [{ id: 1, name: "Salt" }];
+    const ingredients = [{ id: "1", name: "Salt" }];
 
     mockGetAvailability.mockReturnValue("nativeModuleMissing");
     expect(await matchStepIngredientsWithAI("Add salt.", ingredients)).toBeNull();

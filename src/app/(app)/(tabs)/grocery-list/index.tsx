@@ -19,9 +19,9 @@ function GroceryList() {
 
   function handleGroceryItemPress(grocery: GroceryListItem) {
     completeMutation.mutate({
-      ...grocery,
+      id: grocery.id,
       completed: !grocery.completed,
-      completed_at: grocery.completed ? null : new Date().toISOString(),
+      completedAt: grocery.completed ? null : new Date().toISOString(),
     });
   }
 
@@ -32,7 +32,7 @@ function GroceryList() {
         name: input,
         amount: null,
         unit: null,
-        order: groceries.data?.length ?? 0,
+        position: groceries.data?.length ?? 0,
       },
     ]);
     addRef.current?.focus();
@@ -54,7 +54,9 @@ function GroceryList() {
       {groceries.data?.map((grocery) => (
         <ListButton
           key={grocery.id}
-          label={grocery.name ?? ""}
+          label={[grocery.amount, grocery.unit, grocery.name]
+            .filter(Boolean)
+            .join(" ")}
           onPress={() => handleGroceryItemPress(grocery)}
           selected={grocery.completed}
           selectable

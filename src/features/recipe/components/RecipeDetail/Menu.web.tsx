@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { Link } from "expo-router";
 import React from "react";
 import {
@@ -22,7 +23,7 @@ import useDeleteRecipe from "../../hooks/useDeleteRecipe";
 import useFetchRecipe from "../../hooks/useFetchRecipe";
 
 type RecipeDetailMenuProps = {
-  recipeId: number;
+  recipeId: string;
   onDeleteSucces?: () => void;
   onAddToMealPlan?: () => void;
   onShowLogRecipe?: () => void;
@@ -71,9 +72,9 @@ export default function Menu({
             Add to grocery list
           </Link>
         </DropdownMenuItem>
-        {data?.source_url && (
+        {data?.sourceUrl && (
           <DropdownMenuItem asChild>
-            <a target="_blank" href={data?.source_url} rel="noreferrer">
+            <a target="_blank" href={data?.sourceUrl} rel="noreferrer">
               <Icon name="Globe" size={16} className="mr-2" />
               Open website
             </a>
@@ -91,7 +92,7 @@ export default function Menu({
                   key={day.getTime()}
                   onClick={() =>
                     createMealPlanMutation.mutate([
-                      { recipe_id: recipeId, date: day.toDateString() },
+                      { recipeId, date: format(day, "yyyy-MM-dd") },
                     ])
                   }
                 >

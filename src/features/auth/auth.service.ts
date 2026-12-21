@@ -1,7 +1,7 @@
-import { fetch } from "expo/fetch";
 import { z } from "zod";
 
-import { supabase } from "~/app/_layout";
+import { apiFetch } from "~/clients/api";
+import { authClient } from "~/clients/auth";
 import { queryClient } from "~/clients/reactQuery";
 import { getForgotPasswordRedirectUrl } from "./utils";
 
@@ -10,16 +10,6 @@ const content = {
   passwordLong: "Password is too long",
   passwordMismatch: "Passwords do not match",
 };
-
-export async function getSession() {
-  const { data, error } = await supabase.auth.getSession();
-
-  if (error || !data.session) {
-    throw new Error(error?.message);
-  }
-
-  return data.session;
-}
 
 export const signInSchema = z.object({
   email: z.string().email(),
@@ -33,13 +23,13 @@ export async function signInWithEmail({
   email: string;
   password: string;
 }) {
-  const { error } = await supabase.auth.signInWithPassword({
-    email: email,
-    password: password,
+  const { error } = await authClient.signIn.email({
+    email: email.trim().toLowerCase(),
+    password,
   });
 
   if (error) {
-    throw new Error(error.message);
+    throw new Error(error.message ?? "Could not sign in.");
   }
 }
 
@@ -49,7 +39,7 @@ export const signUpSchema = z
     password: z
       .string()
       .min(8, { message: content.passwordShort })
-      .max(20, { message: content.passwordLong }),
+      .max(128, { message: content.passwordLong }),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -64,13 +54,17 @@ export async function signUpWithEmail({
   email: string;
   password: string;
 }) {
-  const { error } = await supabase.auth.signUp({
-    email: email,
-    password: password,
+  const normalizedEmail = email.trim().toLowerCase();
+  const fallbackName = normalizedEmail.split("@")[0] || "Chef";
+
+  const { error } = await authClient.signUp.email({
+    email: normalizedEmail,
+    password,
+    name: fallbackName,
   });
 
   if (error) {
-    throw new Error(error.message);
+    throw new Error(error.message ?? "Could not create account.");
   }
 }
 
@@ -79,7 +73,7 @@ export const resetPasswordSchema = z
     password: z
       .string()
       .min(8, { message: content.passwordShort })
-      .max(20, { message: content.passwordLong }),
+      .max(128, { message: content.passwordLong }),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -88,46 +82,45 @@ export const resetPasswordSchema = z
   });
 
 export async function forgotPassword(email: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await authClient.requestPasswordReset({
+    email: email.trim().toLowerCase(),
     redirectTo: getForgotPasswordRedirectUrl(),
   });
 
   if (error) {
-    throw new Error(error.message);
+    throw new Error(error.message ?? "Could not send password reset email.");
   }
 }
 
 export async function resetPassword({
   password,
+  token,
 }: {
   password: string;
   confirmPassword: string;
+  token: string;
 }) {
-  const { error } = await supabase.auth.updateUser({ password });
+  const { error } = await authClient.resetPassword({
+    newPassword: password,
+    token,
+  });
 
   if (error) {
-    throw new Error(error.message);
+    throw new Error(error.message ?? "Could not reset password.");
   }
 }
 
 export async function deleteAccount() {
-  const server = process.env.EXPO_PUBLIC_API_URL;
-  if (!server) throw new Error("The account server is not configured.");
-  const session = await getSession();
-  const response = await fetch(`${server.replace(/\/$/, "")}/account`, {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${session.access_token}` },
-  });
-  if (response.status !== 204) throw new Error("Could not delete account.");
-  await supabase.auth.signOut({ scope: "local" });
+  await apiFetch<void>("/api/account", { method: "DELETE" });
+  await authClient.signOut().catch(() => undefined);
   queryClient.clear();
 }
 
 export async function signOut() {
-  const { error } = await supabase.auth.signOut();
-  queryClient.removeQueries();
+  const { error } = await authClient.signOut();
+  queryClient.clear();
 
   if (error) {
-    throw new Error(error.message);
+    throw new Error(error.message ?? "Could not sign out.");
   }
 }

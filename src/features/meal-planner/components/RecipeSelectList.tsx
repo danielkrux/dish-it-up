@@ -21,13 +21,13 @@ import type { Recipe } from "~/features/recipe/recipe.types";
 import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 
 function keyExtractor(recipe: Recipe) {
-  return recipe.id.toString();
+  return recipe.id;
 }
 
 export type RecipeSelectListProps = {
   date: Date;
   isLoading: boolean;
-  selectedRecipes: number[];
+  selectedRecipes: string[];
   onRecipeSelect: (recipe: Recipe) => void;
   onSave: () => void;
 };

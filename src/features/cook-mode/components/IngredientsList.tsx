@@ -31,12 +31,12 @@ export type IngredientsSheetProps = {
   position: SharedValue<number>;
   currentInstruction: string;
   ingredients?: Ingredient[];
-  matchedIngredientIds?: number[];
+  matchedIngredientIds?: string[];
   className?: string;
 };
 
 function keyExtractor(item: Ingredient) {
-  return String(item.id);
+  return item.id;
 }
 
 function IngredientsList({
@@ -46,7 +46,7 @@ function IngredientsList({
   matchedIngredientIds,
   className,
 }: IngredientsSheetProps) {
-  const [completeIngredientIds, setCompleteIngredientIds] = useState<number[]>(
+  const [completeIngredientIds, setCompleteIngredientIds] = useState<string[]>(
     []
   );
 
@@ -66,7 +66,7 @@ function IngredientsList({
     []
   );
 
-  const toggleIngredient = useCallback((id: number) => {
+  const toggleIngredient = useCallback((id: string) => {
     setCompleteIngredientIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     );

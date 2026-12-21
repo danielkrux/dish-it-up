@@ -1,21 +1,29 @@
 {
   "name": "dish-it-up-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun src/db/migrate.ts",
+    "migrate:supabase": "bun scripts/migrate-from-supabase.ts",
     "test": "bun test"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.118.0",
+    "@better-auth/expo": "^1.7.30",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.10.0",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bun": "^1.2.23",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^5.9.2"
   }
 }

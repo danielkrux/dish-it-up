@@ -38,6 +38,7 @@ function AddRecipe() {
       );
       return mutate({
         ...values,
+        name: values.name?.trim() || "Untitled Recipe",
         categories: values.categories ?? [],
         ingredients: parsedIngredients,
         instructions: values.instructions.map((i) => i.value),

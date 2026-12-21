@@ -17,10 +17,13 @@ import { roundHalf } from "~/utils/number";
 
 function SelectGroceries() {
   const router = useRouter();
-  const { id } = useLocalSearchParams();
-  const { data } = useFetchRecipe(Number(id));
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data } = useFetchRecipe(id);
   const [yieldMultiplier, setYieldsMultiplier] = useState(1);
-  const recipeYieldAmount = findRecipeYieldAmount(data?.recipe_yield ?? "");
+  const recipeYieldAmount = findRecipeYieldAmount(
+    data?.servings,
+    data?.yieldText,
+  );
 
   const [selected, setSelected] = useState<Ingredient[]>(
     data?.ingredients ?? [],

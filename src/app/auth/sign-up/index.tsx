@@ -35,7 +35,7 @@ export default function SignUp() {
       setLoading(true);
       const { email, password } = values;
       await signUpWithEmail({ email, password });
-      router.replace(`/auth/sign-up/success?email=${email}`);
+      router.replace("/");
     } catch (error) {
       console.error(error);
     } finally {

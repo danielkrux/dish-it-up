@@ -27,8 +27,8 @@ export async function matchStepIngredientsWithAI(
       ingredients.map((item) => item.name)
     );
 
-    const seenIds = new Set<number>();
-    const ingredientIds: number[] = [];
+    const seenIds = new Set<string>();
+    const ingredientIds: string[] = [];
 
     if (Array.isArray(result?.ingredientIndices)) {
       for (const index of result.ingredientIndices) {

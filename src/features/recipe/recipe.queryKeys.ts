@@ -5,8 +5,8 @@ const recipeKeys = {
   count: ["recipes", "count"] as const,
   list: (filters?: string, order?: SortOptionValue) =>
     [...recipeKeys.all, { filters, order }] as const,
-  detail: (id?: number) => [...recipeKeys.all, id] as const,
-  mealPlan: () => [...recipeKeys.all, "meal-plan"] as const,
+  detail: (id?: string) => [...recipeKeys.all, id] as const,
+  mealPlan: (ids?: string[]) => [...recipeKeys.all, "meal-plan", ids] as const,
   lastMade: () => [...recipeKeys.all, "last-made"] as const,
 };
 

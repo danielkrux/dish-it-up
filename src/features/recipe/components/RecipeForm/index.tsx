@@ -1,4 +1,4 @@
-import { useFieldArray, useFormContext } from "react-hook-form";
+import { useController, useFieldArray, useFormContext } from "react-hook-form";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 import ChipInput from "~/components/Inputs/ChipInput";
@@ -14,7 +14,12 @@ function RecipeForm({ className }: { className?: string }) {
   const categoriesQuery = useFetchCategories();
 
   const form = useFormContext<RecipeUpdateForm>();
-  const { control, setValue, getValues, watch } = form;
+  const { control, setValue, getValues } = form;
+
+  const { field: categoriesField } = useController({
+    control,
+    name: "categories",
+  });
 
   const ingredientsFieldArray = useFieldArray({
     control,
@@ -27,6 +32,8 @@ function RecipeForm({ className }: { className?: string }) {
     name: "instructions",
     keyName: "fieldId",
   });
+
+  const selectedCategories = categoriesField.value ?? [];
 
   return (
     <KeyboardAwareScrollView
@@ -57,7 +64,7 @@ function RecipeForm({ className }: { className?: string }) {
       />
       <ControlledInput
         label="Total time"
-        name="total_time"
+        name="totalTimeText"
         control={control}
         containerClassName="mb-4"
         returnKeyType="next"
@@ -66,7 +73,7 @@ function RecipeForm({ className }: { className?: string }) {
       />
       <ControlledInput
         label="Number of servings"
-        name="recipe_yield"
+        name="yieldText"
         control={control}
         containerClassName="mb-4"
         returnKeyType="next"
@@ -77,24 +84,47 @@ function RecipeForm({ className }: { className?: string }) {
       <ChipInput
         label="Categories"
         className="mb-4"
-        value={watch("categories")?.map((c) => ({
-          value: String(c.id) ?? "",
+        value={selectedCategories.map((c) => ({
+          value: c.id || c.name || "",
           label: c.name ?? "",
         }))}
         data={categoriesQuery.data?.map((c) => ({
-          value: String(c.id) ?? "",
-          label: c.name ?? "",
+          value: c.id,
+          label: c.name,
         }))}
         onAdd={(item) => {
-          setValue("categories", [
-            ...(getValues("categories") ?? []),
-            { name: item.label ?? "", id: Number(item.value) },
+          const trimmedLabel = item.label?.trim();
+          if (!trimmedLabel) return;
+          const lowerLabel = trimmedLabel.toLowerCase();
+
+          const alreadySelected = selectedCategories.some(
+            (c) =>
+              (c.id && c.id === item.value) ||
+              c.name?.trim().toLowerCase() === lowerLabel,
+          );
+          if (alreadySelected) return;
+
+          const existingCategory = categoriesQuery.data?.find(
+            (c) =>
+              c.id === item.value ||
+              c.name.trim().toLowerCase() === lowerLabel,
+          );
+
+          categoriesField.onChange([
+            ...selectedCategories,
+            existingCategory
+              ? { id: existingCategory.id, name: existingCategory.name }
+              : { name: trimmedLabel },
           ]);
         }}
         onRemove={(item) => {
-          setValue(
-            "categories",
-            getValues("categories")?.filter((i) => i.id !== Number(item.value))
+          const lowerLabel = item.label?.trim().toLowerCase();
+          categoriesField.onChange(
+            selectedCategories.filter(
+              (c) =>
+                (c.id || c.name || "") !== item.value &&
+                c.name?.trim().toLowerCase() !== lowerLabel,
+            ),
           );
         }}
       />

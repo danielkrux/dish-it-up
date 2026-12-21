@@ -29,10 +29,10 @@ describe("metaParser", () => {
 
   it("matches only existing categories case-insensitively with deduplication and max 3", () => {
     const existing = [
-      { id: 1, name: "Pasta" },
-      { id: 2, name: "Quick & Easy" },
-      { id: 3, name: "Vegetarian" },
-      { id: 4, name: "Dinner" },
+      { id: "1", name: "Pasta" },
+      { id: "2", name: "Quick & Easy" },
+      { id: "3", name: "Vegetarian" },
+      { id: "4", name: "Dinner" },
     ];
 
     expect(
@@ -41,9 +41,9 @@ describe("metaParser", () => {
         existing
       )
     ).toEqual([
-      { id: 1, name: "Pasta" },
-      { id: 2, name: "Quick & Easy" },
-      { id: 3, name: "Vegetarian" },
+      { id: "1", name: "Pasta" },
+      { id: "2", name: "Quick & Easy" },
+      { id: "3", name: "Vegetarian" },
     ]);
   });
 
@@ -60,10 +60,10 @@ describe("metaParser", () => {
 
   it("suggests matching existing categories deterministically", () => {
     const existing = [
-      { id: 1, name: "Dessert" },
-      { id: 2, name: "Ontbijt" },
-      { id: 3, name: "Bakken" },
-      { id: 4, name: "Hoofdgerecht" },
+      { id: "1", name: "Dessert" },
+      { id: "2", name: "Ontbijt" },
+      { id: "3", name: "Bakken" },
+      { id: "4", name: "Hoofdgerecht" },
     ];
 
     expect(

@@ -7,6 +7,7 @@ import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSw
 import Icon from "~/components/Icon";
 import SwipeableRow from "~/components/SwipeableRow";
 import Text from "~/components/Text";
+import { formatRecipeYield } from "~/features/recipe/recipe.utils";
 import { colors } from "~/theme";
 import { formatDistanceToNowInDays } from "~/utils/date";
 import useDeleteMealPlan from "../hooks/useDeleteMealPlan";
@@ -21,7 +22,7 @@ function MealPlanItem({
 }) {
   const router = useRouter();
   const swipeableRef = useRef<SwipeableMethods>(null);
-  const recipe = mealPlan.recipes;
+  const recipe = mealPlan.recipe;
 
   const deleteMutation = useDeleteMealPlan({
     onSettled: () => swipeableRef.current?.close(),
@@ -32,12 +33,18 @@ function MealPlanItem({
   }
 
   function handleNavigateToGroceriesSelect() {
-    router.push(`/recipes/${mealPlan.recipe_id}/select-groceries`);
+    if (!mealPlan.recipeId) return;
+    router.push(`/recipes/${mealPlan.recipeId}/select-groceries`);
 
     setTimeout(() => {
       swipeableRef.current?.close();
     }, 1000);
   }
+
+  const yieldLabel = formatRecipeYield(recipe?.servings, recipe?.yieldText);
+  const metaText = [yieldLabel, recipe?.totalTimeText]
+    .filter(Boolean)
+    .join(" | ");
 
   return (
     <SwipeableRow
@@ -70,13 +77,15 @@ function MealPlanItem({
             <Text numberOfLines={3} className="font-display text-lg mb-1">
               {recipe?.name}
             </Text>
-            <Text className="font-body text-xs text-gray-600 dark:text-gray-300 mb-1">
-              {recipe?.recipe_yield} servings | {recipe?.total_time}
-            </Text>
+            {metaText ? (
+              <Text className="font-body text-xs text-gray-600 dark:text-gray-300 mb-1">
+                {metaText}
+              </Text>
+            ) : null}
             <Text className="font-body text-xs text-gray-600 dark:text-gray-300">
-              {recipe?.last_cooked
+              {recipe?.lastCookedAt
                 ? `Last made ${formatDistanceToNowInDays(
-                    new Date(recipe?.last_cooked),
+                    new Date(recipe.lastCookedAt),
                   )}`
                 : "New recipe!"}
             </Text>

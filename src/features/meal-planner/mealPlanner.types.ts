@@ -1,8 +1,34 @@
-import type { TableCreate, TableUpdate, Tables } from "~/clients/supabase";
-import { Recipe } from "../recipe/recipe.types";
+export type MealPlanRecipeSummary = {
+  id: string;
+  name: string;
+  images: string[];
+  servings: number | null;
+  yieldText: string | null;
+  totalTimeMinutes: number | null;
+  totalTimeText: string | null;
+  lastCookedAt: string | null;
+  rating: number | null;
+};
 
-export type MealPlanCreate = TableCreate<"meal_plans">;
-export type MealPlanUpdate = TableUpdate<"meal_plans">;
-export type MealPlan = Tables<"meal_plans"> & {
-  recipes: Tables<"recipes"> | null;
+export type MealPlan = {
+  id: string;
+  date: string;
+  recipeId: string | null;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+  recipe: MealPlanRecipeSummary | null;
+};
+
+export type MealPlanCreate = {
+  date: string;
+  recipeId?: string | null;
+  note?: string | null;
+};
+
+export type MealPlanUpdate = {
+  id: string;
+  date?: string;
+  recipeId?: string | null;
+  note?: string | null;
 };

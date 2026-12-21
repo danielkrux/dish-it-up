@@ -5,8 +5,8 @@ import { editCategory } from "../recipe.service";
 function useUpdateCategory() {
   const queryClient = useQueryClient();
 
-  const updateCategoryMutation = useMutation({
-    mutationFn: ({ id, name }: { id: number; name?: string | null }) =>
+  return useMutation({
+    mutationFn: ({ id, name }: { id: string; name?: string | null }) =>
       editCategory(id, name),
     onSuccess: () => {
       queryClient.invalidateQueries([CATEGORIES_QUERY_KEY], { exact: false });
@@ -15,8 +15,6 @@ function useUpdateCategory() {
       console.error(error);
     },
   });
-
-  return updateCategoryMutation;
 }
 
 export default useUpdateCategory;

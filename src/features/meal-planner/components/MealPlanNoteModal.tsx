@@ -36,7 +36,6 @@ function MealPlanNoteModal(props: MealPlanAddNoteProps) {
   const createMutation = useCreateMealPlan({
     onCompleted: () => {
       reset();
-      // @ts-ignore
       ref.current?.dismiss();
     },
   });
@@ -44,23 +43,29 @@ function MealPlanNoteModal(props: MealPlanAddNoteProps) {
   const updateMutation = useUpdateMealPlan({
     onSuccess: () => {
       reset();
-      // @ts-ignore
       ref.current?.dismiss();
     },
   });
 
-  const date = params.date;
-  const formattedDate = date ? format(new Date(date), "EEEE") : "";
+  const parsedDate = params.date ? new Date(params.date) : null;
+  const isoDate =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? format(parsedDate, "yyyy-MM-dd")
+      : params.date;
+  const formattedDate =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? format(parsedDate, "EEEE")
+      : "";
 
   function handleSave() {
     if (props.initialMealPlan) {
       updateMutation.mutate({
         id: props.initialMealPlan.id,
         note: watch("note"),
-        date,
+        date: isoDate,
       });
-    } else {
-      createMutation.mutate([{ date: params.date, note: watch("note") }]);
+    } else if (isoDate) {
+      createMutation.mutate([{ date: isoDate, note: watch("note") }]);
     }
   }
 

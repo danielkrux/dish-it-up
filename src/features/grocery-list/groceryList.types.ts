@@ -1,5 +1,29 @@
-import type { TableCreate, TableUpdate, Tables } from "~/clients/supabase";
+export type GroceryListItem = {
+  id: string;
+  name: string;
+  amount: string | null;
+  unit: string | null;
+  recipeId: string | null;
+  completed: boolean;
+  completedAt: string | null;
+  position: number;
+  createdAt: string;
+};
 
-export type GroceryListItemCreate = TableCreate<"grocery_list">;
-export type GroceryListItemUpdate = TableUpdate<"grocery_list">;
-export type GroceryListItem = Tables<"grocery_list">;
+export type GroceryListItemCreate = {
+  name: string;
+  amount?: string | null;
+  unit?: string | null;
+  recipeId?: string | null;
+  position?: number;
+};
+
+export type GroceryListItemUpdate = {
+  id: string;
+  name?: string;
+  amount?: string | null;
+  unit?: string | null;
+  completed?: boolean;
+  completedAt?: string | null;
+  position?: number;
+};

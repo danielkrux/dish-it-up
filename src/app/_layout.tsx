@@ -9,11 +9,11 @@ import {
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { PortalProvider } from "@gorhom/portal";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { GlassContainer, GlassView } from "expo-glass-effect";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Slot, ThemeProvider } from "expo-router";
 import Head from "expo-router/head";
-
 import { StatusBar } from "expo-status-bar";
 import { cssInterop } from "nativewind";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -28,13 +28,9 @@ import { useThemeConfig } from "~/hooks/useThemeConfig";
 import { isWeb } from "~/theme";
 import { clientPersister } from "~/utils/storage";
 import { queryClient, setQueryClientFocus } from "../clients/reactQuery";
-import { initSupabase } from "../clients/supabase";
 import { useAppState } from "../hooks/useAppState";
 import { useOnlineManager } from "../hooks/useOnlineManager";
 import "../../styles.css";
-import { GlassContainer, GlassView } from "expo-glass-effect";
-
-export const supabase = initSupabase();
 
 cssInterop(Image, { className: "style" });
 cssInterop(Logo, {
@@ -45,21 +41,11 @@ cssInterop(GlassView, { className: "style" });
 cssInterop(GlassContainer, { className: "style" });
 
 export default function Root() {
-  // useReactQueryDevTools(queryClient);
-
   const theme = useThemeConfig();
   useOnlineManager();
 
   useAppState(async (state) => {
     setQueryClientFocus(state);
-  });
-
-  useAppState(async (state) => {
-    if (state === "active") {
-      supabase.auth.startAutoRefresh();
-    } else {
-      supabase.auth.stopAutoRefresh();
-    }
   });
 
   const [loaded] = useFonts({

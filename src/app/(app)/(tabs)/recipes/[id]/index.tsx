@@ -12,8 +12,8 @@ import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
 export default function RecipeDetailPage() {
   const ref = useRef<BottomSheetModal>(null);
 
-  const params = useLocalSearchParams();
-  const id = Number(params.id);
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = params.id;
   const router = useRouter();
 
   const { data } = useFetchRecipe(id);

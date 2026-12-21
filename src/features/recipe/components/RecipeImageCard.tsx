@@ -7,6 +7,7 @@ import type { HomeSearchParams } from "~/features/home/types";
 import { isTablet } from "~/theme";
 import { cn } from "~/utils/tailwind";
 import type { Recipe } from "../recipe.types";
+import { formatRecipeYield } from "../recipe.utils";
 
 export type RecipeImageCardProps = {
   recipe?: Recipe;
@@ -21,7 +22,11 @@ export default function RecipeImageCard({
 }: RecipeImageCardProps) {
   const { recipe: recipeId } = useLocalSearchParams<HomeSearchParams>();
 
-  const selected = isTablet && Number(recipeId) === recipe?.id;
+  const selected = isTablet && recipeId === recipe?.id;
+  const yieldLabel = formatRecipeYield(recipe?.servings, recipe?.yieldText);
+  const metaText = [recipe?.totalTimeText, yieldLabel]
+    .filter(Boolean)
+    .join(" | ");
 
   return (
     <TouchableOpacity
@@ -30,7 +35,7 @@ export default function RecipeImageCard({
         classsName,
         {
           "bg-gray-100 dark:bg-gray-800": selected,
-        }
+        },
       )}
       onPress={onPress}
       activeOpacity={0.8}
@@ -48,11 +53,11 @@ export default function RecipeImageCard({
         >
           {recipe?.name}
         </Text>
-        {recipe?.total_time && recipe.recipe_yield && (
+        {metaText ? (
           <Text className="text-xs text-gray-400 dark:text-gray-300 mb-1">
-            {recipe?.total_time} | {recipe?.recipe_yield} servings
+            {metaText}
           </Text>
-        )}
+        ) : null}
         <Text
           className="text-sm lg:text-xs leading-5 text-gray-600 dark:text-gray-200 max-w-md"
           numberOfLines={isTablet ? 3 : 2}

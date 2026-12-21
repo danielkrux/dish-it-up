@@ -31,8 +31,8 @@ function IngredientsInput({
 
   function handleIngredientSave(value: string) {
     fieldArray.append(
-      { name: value, order: fieldArray.fields.length },
-      { shouldFocus: false }
+      { name: value, position: fieldArray.fields.length },
+      { shouldFocus: false },
     );
   }
 

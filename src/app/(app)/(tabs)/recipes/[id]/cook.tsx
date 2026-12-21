@@ -19,8 +19,8 @@ import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 import { SCREEN_HEIGHT } from "~/theme";
 
 function Cook() {
-  const params = useLocalSearchParams();
-  const id = Number(params.id);
+  const params = useLocalSearchParams<{ id: string }>();
+  const id = params.id;
   const { data } = useFetchRecipe(id);
 
   const ref = useRef<Animated.FlatList<string>>(null);

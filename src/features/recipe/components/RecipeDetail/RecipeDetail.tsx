@@ -1,9 +1,9 @@
 import type { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { LinearGradient } from "expo-linear-gradient";
 import ChipList from "~/components/ChipList";
 import ScrollView from "~/components/ScrollView";
 import StarRating from "~/components/StarRating";
@@ -25,7 +25,7 @@ export default function RecipeDetail({
   logRecipeRef,
   testID,
 }: {
-  id?: number;
+  id?: string;
   formData?: Partial<RecipeUpdate>;
   header?: ReactNode;
   logRecipeRef?: React.RefObject<BottomSheetModalMethods | null>;
@@ -35,6 +35,14 @@ export default function RecipeDetail({
   const { containerSize, onLayout, isLoading } = useContainerBreakpoint();
 
   const data = { ...fetchRecipe.data, ...formData };
+  const categoryChips = (data?.categories ?? [])
+    .filter((c): c is { id: string; name: string } =>
+      Boolean(c.id && c.name),
+    )
+    .map((c) => ({
+      value: c.id,
+      label: c.name,
+    }));
 
   if (containerSize === "lg") {
     return (
@@ -52,13 +60,7 @@ export default function RecipeDetail({
               </Text>
             )}
             <Meta recipe={data} className="mb-4" />
-            <ChipList
-              className="mb-2"
-              data={data?.categories?.map((c) => ({
-                value: String(c.id),
-                label: c.name,
-              }))}
-            />
+            <ChipList className="mb-2" data={categoryChips} />
           </ScrollView>
           <ScrollView contentContainerClassName="pt-5" className="flex-1">
             <Instructions recipe={data} className="mx-4 mb-5" />
@@ -87,7 +89,7 @@ export default function RecipeDetail({
           {!isWeb && (
             <StarRating
               onPress={() => logRecipeRef?.current?.present()}
-              initialValue={data?.rating}
+              initialValue={data?.rating ?? -1}
               short
               className="ml-auto"
             />
@@ -98,18 +100,12 @@ export default function RecipeDetail({
             source={data?.images?.[0]}
             className="bg-primary aspect-video rounded-2xl overflow-hidden"
           />
-          {data.categories?.length ? (
+          {categoryChips.length ? (
             <LinearGradient
               className="absolute bottom-0 left-0 top-0 right-0 rounded-2xl justify-end"
               colors={[hexToRGBA("#000000", 0), hexToRGBA("#000000", 0.3)]}
             >
-              <ChipList
-                className="flex-grow-0 mb-4 ml-4"
-                data={data?.categories?.map((c) => ({
-                  value: String(c.id),
-                  label: c.name,
-                }))}
-              />
+              <ChipList className="flex-grow-0 mb-4 ml-4" data={categoryChips} />
             </LinearGradient>
           ) : null}
         </View>
