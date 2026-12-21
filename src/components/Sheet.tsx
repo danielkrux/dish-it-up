@@ -1,28 +1,52 @@
-import { BottomSheet, Host, type SnapPoint } from "@expo/ui";
-import type React from "react";
+import {
+  TrueSheet,
+  type DidDismissEvent,
+  type DidPresentEvent,
+  type TrueSheetProps,
+} from "@lodev09/react-native-true-sheet";
+import {
+  type ComponentRef,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import { Keyboard, ScrollView, View } from "react-native";
 
-import IconButton from "~/components/IconButton";
+import { SheetCloseButton } from "~/components/SheetCloseButton";
 import Text from "~/components/Text";
 import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 import { useAppTheme } from "~/hooks/useThemeConfig";
-import { cn } from "~/utils/tailwind";
-import { getSheetModifiers } from "./sheetModifiers";
 
-export type SheetProps = {
+export async function presentSheet(name: string, index?: number) {
+  try {
+    await TrueSheet.present(name, index);
+  } catch {
+    // Ignore if already presented or unmounted.
+  }
+}
+
+export async function dismissSheet(name: string, animated = true) {
+  try {
+    await TrueSheet.dismiss(name, animated);
+  } catch {
+    // Ignore if already dismissed.
+  }
+}
+
+export type SheetProps = Omit<TrueSheetProps, "header" | "footer" | "name"> & {
   name?: string;
-  open: boolean;
-  onDismiss: () => void;
+  open?: boolean;
+  onDismiss?: () => void;
   title?: string;
-  subtitle?: string;
-  snapPoints?: SnapPoint[];
+  subtitle?: string | null;
+  showClose?: boolean;
+  leftAction?: ReactNode;
+  header?: TrueSheetProps["header"];
+  footer?: ReactNode;
+  onClose?: () => void;
   scrollable?: boolean;
-  showDragIndicator?: boolean;
-  headerRight?: React.ReactNode;
-  footer?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-  testID?: string;
+  children?: ReactNode;
 };
 
 export function Sheet({
@@ -31,95 +55,140 @@ export function Sheet({
   onDismiss,
   title,
   subtitle,
-  snapPoints,
-  scrollable = true,
-  showDragIndicator = true,
-  headerRight,
+  showClose = true,
+  leftAction,
+  header,
   footer,
+  onClose,
+  scrollable = false,
+  detents = ["auto"],
+  backgroundColor,
+  grabber = true,
+  scrollableRef,
+  onDidPresent,
+  onDidDismiss,
   children,
-  className,
-  testID,
+  ...props
 }: SheetProps) {
+  const generatedName = useId();
+  const sheetName = name ?? `sheet-${generatedName}`;
+  const sheetRef = useRef<TrueSheet>(null);
+  const internalScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const isPresentedRef = useRef(false);
   const appTheme = useAppTheme();
   const insets = useSafeAreaInsets();
-  const modifiers = getSheetModifiers(appTheme.colorScheme);
 
-  function handleDismiss() {
+  useEffect(() => {
+    if (open === undefined) return;
+    if (open && !isPresentedRef.current) {
+      sheetRef.current?.present().catch(() => {});
+    } else if (!open && isPresentedRef.current) {
+      sheetRef.current?.dismiss().catch(() => {});
+    }
+  }, [open]);
+
+  function handleClose() {
     Keyboard.dismiss();
-    onDismiss();
+    if (onClose) {
+      onClose();
+    } else if (isPresentedRef.current) {
+      sheetRef.current?.dismiss().catch(() => {});
+    } else {
+      dismissSheet(sheetName, true);
+    }
   }
 
-  const content = scrollable ? (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingHorizontal: 20,
-        paddingTop: title ? 8 : 4,
-        paddingBottom: footer ? 16 : Math.max(insets.bottom, 24),
-      }}
-    >
-      {children}
-    </ScrollView>
-  ) : (
-    <View
-      className={cn("px-5", className)}
-      style={{
-        paddingTop: title ? 8 : 4,
-        paddingBottom: footer ? 16 : Math.max(insets.bottom, 24),
-      }}
-    >
-      {children}
+  function handleDidPresent(event: DidPresentEvent) {
+    isPresentedRef.current = true;
+    onDidPresent?.(event);
+  }
+
+  function handleDidDismiss(event: DidDismissEvent) {
+    isPresentedRef.current = false;
+    Keyboard.dismiss();
+    onDismiss?.();
+    onDidDismiss?.(event);
+  }
+
+  const hasHeader = Boolean(title || subtitle || showClose || leftAction);
+
+  const defaultHeader = hasHeader ? (
+    <View className="flex-row items-center px-5 pt-5 pb-3">
+      <View className="w-11 items-start">{leftAction ?? null}</View>
+      <View className="flex-1 items-center px-1">
+        {title ? (
+          <Text
+            accessibilityRole="header"
+            variant="heading"
+            numberOfLines={2}
+            className="text-center"
+          >
+            {title}
+          </Text>
+        ) : null}
+        {subtitle ? (
+          <Text
+            variant="caption"
+            tone="secondary"
+            numberOfLines={2}
+            className="text-center mt-0.5"
+          >
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      <View className="w-11 items-end">
+        {showClose ? <SheetCloseButton onPress={handleClose} /> : null}
+      </View>
     </View>
-  );
+  ) : undefined;
+
+  const footerElement = footer ? (
+    <View
+      className="border-t border-border bg-background px-5 pt-3"
+      style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+    >
+      {footer}
+    </View>
+  ) : undefined;
 
   return (
-    <Host style={{ position: "absolute" }} pointerEvents="none">
-      <BottomSheet
-        isPresented={open}
-        onDismiss={handleDismiss}
-        snapPoints={snapPoints}
-        showDragIndicator={showDragIndicator}
-        containerColor={appTheme.colors.background}
-        contentPadding={0}
-        modifiers={modifiers}
-        testID={testID ?? name}
-      >
-        <View className="bg-background w-full">
-          {title ? (
-            <View className="flex-row items-start justify-between gap-3 px-5 pt-4 pb-3">
-              <View className="flex-1 gap-0.5">
-                <Text variant="heading">{title}</Text>
-                {subtitle ? (
-                  <Text variant="caption" tone="secondary">
-                    {subtitle}
-                  </Text>
-                ) : null}
-              </View>
-              <View className="flex-row items-center gap-2">
-                {headerRight}
-                <IconButton
-                  icon="X"
-                  size="sm"
-                  accessibilityLabel="Close"
-                  onPress={handleDismiss}
-                />
-              </View>
-            </View>
-          ) : null}
-          {content}
-          {footer ? (
-            <View
-              className="border-t border-border px-5 pt-3 bg-background"
-              style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-            >
-              {footer}
-            </View>
-          ) : null}
+    <TrueSheet
+      ref={sheetRef}
+      name={sheetName}
+      detents={detents}
+      grabber={grabber}
+      backgroundColor={backgroundColor ?? appTheme.colors.background}
+      scrollableRef={scrollable ? internalScrollRef : scrollableRef}
+      header={header !== undefined ? header : defaultHeader}
+      footer={footerElement}
+      onDidPresent={handleDidPresent}
+      onDidDismiss={handleDidDismiss}
+      {...props}
+    >
+      {scrollable ? (
+        <ScrollView
+          ref={internalScrollRef}
+          keyboardShouldPersistTaps="handled"
+          contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 4,
+            paddingBottom: footer ? 24 : Math.max(insets.bottom, 32),
+          }}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View
+          className="px-5 pt-1"
+          style={{ paddingBottom: footer ? 16 : Math.max(insets.bottom, 28) }}
+        >
+          {children}
         </View>
-      </BottomSheet>
-    </Host>
+      )}
+    </TrueSheet>
   );
 }
 

@@ -43,6 +43,7 @@ export function RecipeFilterSheet({
       open={open}
       onDismiss={onDismiss}
       title="Sort & filter"
+      scrollable
       footer={
         <View className="flex-row gap-3">
           <Button

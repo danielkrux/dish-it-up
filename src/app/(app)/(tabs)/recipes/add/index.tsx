@@ -3,69 +3,112 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import Button from "~/components/Button";
+import Icon from "~/components/Icon";
+import IconButton from "~/components/IconButton";
 import InputBase from "~/components/Inputs/TextInputBase";
+import { Pressable } from "~/components/Pressable";
 import Text from "~/components/Text";
+import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
+import { useAppTheme } from "~/hooks/useThemeConfig";
+import { isValidUrl } from "~/utils/url";
 import { getAppleAIAvailability } from "../../../../../../modules/dish-ai";
 
 export default function Add() {
+  const router = useRouter();
+  const appTheme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const [error, setError] = useState<string>();
   const [url, setUrl] = useState("");
-  const router = useRouter();
   const aiAvailability = getAppleAIAvailability();
 
   function handleImportRecipe() {
-    setError(undefined);
-
-    try {
-      new URL(url);
-    } catch {
-      setError("Please enter a valid URL");
+    const trimmed = url.trim();
+    if (!isValidUrl(trimmed)) {
+      setError("Enter a full website address starting with https:// or http://.");
       return;
     }
 
-    router.dismissTo(`/recipes/add/${encodeURIComponent(url)}`);
+    setError(undefined);
+    router.dismissTo(`/recipes/add/${encodeURIComponent(trimmed)}`);
   }
 
   return (
-    <View className="flex-1 my-12 mx-8 max-w-xl">
-      <Text className="mb-2" type="header" size="2xl">
-        Add a recipe
-      </Text>
-      <Text className="mb-2" type="body">
-        Enter a URL to import a recipe from
-      </Text>
-      <InputBase
-        containerClassName="mb-2"
-        className="dark:px-0 text-gray-950"
-        placeholder="e.g. https://example.com"
-        onChangeText={setUrl}
-        value={url}
-        error={error}
-      />
-      {aiAvailability === "available" ? (
-        <Text className="mb-2 text-xs text-acapulco-600 dark:text-acapulco-400">
-          Apple Intelligence ready
+    <View
+      className="bg-background px-5 pt-6 gap-4"
+      style={{ paddingBottom: Math.max(insets.bottom, 28) }}
+    >
+      <View className="flex-row items-center justify-between gap-3">
+        <Text variant="heading">Add a recipe</Text>
+        <IconButton
+          icon="X"
+          size="sm"
+          accessibilityLabel="Close"
+          onPress={() => router.back()}
+        />
+      </View>
+
+      <View className="gap-3">
+        <InputBase
+          label="From a website"
+          placeholder="https://…"
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          keyboardType="url"
+          returnKeyType="go"
+          onSubmitEditing={handleImportRecipe}
+          onChangeText={(value) => {
+            setUrl(value);
+            if (error) setError(undefined);
+          }}
+          value={url}
+          error={error}
+        />
+
+        {aiAvailability === "available" ? (
+          <View className="flex-row items-center gap-1.5">
+            <Icon name="Sparkles" size={14} color={appTheme.colors.accent} />
+            <Text variant="footnote" tone="accent">
+              Apple Intelligence ready
+            </Text>
+          </View>
+        ) : null}
+
+        <Button
+          label="Import recipe"
+          icon="Sparkles"
+          variant="primary"
+          fullWidth
+          onPress={handleImportRecipe}
+        />
+      </View>
+
+      <View className="flex-row items-center gap-3 py-1">
+        <View className="flex-1 h-px bg-border" />
+        <Text variant="caption" tone="secondary">
+          or
         </Text>
-      ) : (
-        __DEV__ && (
-          <Text className="mb-2 text-xs text-gray-400">
-            On-device AI unavailable ({aiAvailability}) — using rule parser
-          </Text>
-        )
-      )}
-      <Button size="large" className="mt-2 mb-2" onPress={handleImportRecipe}>
-        Import recipe
-      </Button>
-      <Text className="mb-2 mt-4" type="body">
-        Or create a custom recipe.
-      </Text>
-      <Button
-        variant="secondary"
-        size="large"
+        <View className="flex-1 h-px bg-border" />
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Custom recipe: write it from scratch"
         onPress={() => router.dismissTo("/recipes/add/custom")}
+        style={{ borderCurve: "continuous" }}
+        className="flex-row items-center gap-3.5 rounded-2xl bg-surface px-4 py-4 min-h-[64px]"
       >
-        Custom recipe
-      </Button>
+        <Icon name="NotebookPen" size={24} color={appTheme.colors.foreground} />
+        <View className="flex-1 gap-0.5">
+          <Text variant="body" weight="bold">
+            Custom recipe
+          </Text>
+          <Text variant="caption" tone="secondary">
+            Write it from scratch
+          </Text>
+        </View>
+        <Icon name="ChevronRight" size={20} color={appTheme.colors.muted} />
+      </Pressable>
     </View>
   );
 }

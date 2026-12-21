@@ -1,3 +1,4 @@
+import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import {
   Animated,
@@ -6,8 +7,7 @@ import {
   View,
 } from "react-native";
 
-import { BottomSheetTextInput } from "@gorhom/bottom-sheet";
-import { colors } from "~/theme";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import createClassComponent from "~/utils/createClassComponent";
 import { cn } from "~/utils/tailwind";
 import Text from "../Text";
@@ -35,40 +35,49 @@ const InputBase = forwardRef<RNTextInput, InputBaseProps>(
       error,
       ...props
     },
-    ref
+    ref,
   ) => {
+    const appTheme = useAppTheme();
     const innerRef = useRef(null);
-    // biome-ignore lint/style/noNonNullAssertion: <explanation>
+    // biome-ignore lint/style/noNonNullAssertion: imperative handle exposes inner TextInput ref
     useImperativeHandle(ref, () => innerRef.current!);
 
     const InputComponent = bottomSheet ? BottomSheetTextInput : RNTextInput;
 
     return (
       <View className={cn("self-stretch", containerClassName)}>
-        <View>{label && <Label>{label}</Label>}</View>
+        {label ? <Label>{label}</Label> : null}
         <View
+          style={{ borderCurve: "continuous" }}
           className={cn(
-            "bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-900 rounded-lg",
-            inputContainerClassName
+            "bg-surface border border-border rounded-[15px]",
+            error && "border-danger",
+            inputContainerClassName,
           )}
         >
           <InputComponent
             ref={innerRef}
             value={value ?? undefined}
+            onFocus={onFocus}
+            onBlur={onBlur}
             {...props}
             className={cn(
-              "font-body text-base px-3 py-3 text-gray-900 dark:text-white",
-              props.className
+              "font-body text-base px-3.5 py-3 text-foreground min-h-[48px]",
+              props.className,
             )}
-            placeholderTextColor={colors.gray[500]}
-            cursorColor={colors.primary[500]}
-            selectionColor={colors.primary[500]}
+            placeholderTextColor={appTheme.colors.muted}
+            cursorColor={appTheme.colors.primary}
+            selectionColor={appTheme.colors.primary}
           />
         </View>
-        {error && <Text className="text-red-400 text-xs">{error}</Text>}
+        {error ? (
+          <Text variant="footnote" tone="danger" className="mt-1.5 ml-0.5">
+            {error}
+          </Text>
+        ) : null}
       </View>
     );
-  }
+  },
 );
 
 InputBase.displayName = "InputBase";
@@ -76,5 +85,5 @@ InputBase.displayName = "InputBase";
 export default InputBase;
 
 export const AnimatedTextInput = Animated.createAnimatedComponent(
-  createClassComponent(InputBase)
+  createClassComponent(InputBase),
 );

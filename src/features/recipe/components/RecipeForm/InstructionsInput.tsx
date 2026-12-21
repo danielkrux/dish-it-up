@@ -1,93 +1,79 @@
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
-import React, { useRef } from "react";
 import type { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
 import { View } from "react-native";
 
 import Button from "~/components/Button";
 import IconButton from "~/components/IconButton";
 import ControlledInput from "~/components/Inputs/ControlledInputs";
-import Label from "~/components/Inputs/Label";
 import Text from "~/components/Text";
-import { cn } from "~/utils/tailwind";
-import InstructionsInputModal from "./InstructionsInputModal";
 import type { RecipeUpdateForm } from "./types";
 
-export type IngredientsInputProps = {
+export type InstructionsInputProps = {
   form: UseFormReturn<RecipeUpdateForm, any, RecipeUpdateForm>;
   fieldArray: UseFieldArrayReturn<RecipeUpdateForm, "instructions", "fieldId">;
   className?: string;
 };
 
-function IngredientsInput({
+function InstructionsInput({
   form,
   fieldArray,
   className,
-}: IngredientsInputProps) {
-  const inputModalRef = useRef<BottomSheetModal>(null);
-
-  function handleInstructionSave(value: string) {
-    fieldArray.append({ value }, { shouldFocus: false });
-  }
-
+}: InstructionsInputProps) {
   function removeInput(index: number) {
     fieldArray.remove(index);
   }
 
-  return (
-    <>
-      <View className={className}>
-        <Label className="mb-2">Instructions</Label>
-        <View className="bg-gray-50 dark:bg-gray-900 border-gray-100 dark:border-gray-900 border rounded-lg pt-2 pb-4 px-4 min-h-[100]">
-          {fieldArray.fields.map((f, index) => {
-            const isLast = index === fieldArray.fields.length - 1;
+  function appendInput() {
+    fieldArray.append({ value: "" });
+  }
 
-            return (
-              <View
-                key={f.fieldId}
-                className={cn(
-                  "flex-row items-center border-b border-gray-100 dark:border-b-gray-700",
-                  { "border-b-transparent": isLast }
-                )}
-              >
-                <Text className="mt-4 text-base font-display self-start">
-                  {index + 1}
-                </Text>
-                <ControlledInput
-                  key={f.fieldId}
-                  control={form.control}
-                  name={`instructions.${index}.value`}
-                  containerClassName="flex-1"
-                  inputContainerClassName="border-gray-50"
-                  multiline={true}
-                />
-                <IconButton
-                  icon="Minus"
-                  className="bg-red-400 dark:bg-red-500/50 p-1 self-start mt-4"
-                  iconClassName="text-white"
-                  size="medium"
-                  onPress={() => removeInput(index)}
-                />
-              </View>
-            );
-          })}
-          <View className="mx-4 mt-2">
-            <Button
-              className="rounded-full"
-              variant="secondary"
-              icon="Plus"
-              onPress={() => inputModalRef.current?.present()}
+  return (
+    <View className={className}>
+      <Text variant="subheading" className="mb-3">
+        Instructions
+      </Text>
+      <View className="gap-2.5">
+        {fieldArray.fields.map((field, index) => (
+          <View key={field.fieldId} className="flex-row items-start gap-2.5">
+            <Text
+              variant="caption"
+              weight="bold"
+              tone="accent"
+              className="min-w-[20px] mt-3.5"
             >
-              Add Instruction
-            </Button>
+              {index + 1}
+            </Text>
+            <ControlledInput
+              control={form.control}
+              name={`instructions.${index}.value`}
+              placeholder="Describe this step"
+              containerClassName="flex-1"
+              className="min-h-[76px]"
+              style={{ textAlignVertical: "top" }}
+              multiline
+            />
+            {fieldArray.fields.length > 1 ? (
+              <IconButton
+                icon="X"
+                size="sm"
+                accessibilityLabel={`Remove instruction ${index + 1}`}
+                onPress={() => removeInput(index)}
+                className="mt-1.5"
+              />
+            ) : null}
           </View>
-        </View>
+        ))}
       </View>
-      <InstructionsInputModal
-        ref={inputModalRef}
-        onSave={handleInstructionSave}
+      <Button
+        label="Add instruction"
+        icon="Plus"
+        variant="ghost"
+        size="sm"
+        fullWidth={false}
+        className="mt-2 -ml-2"
+        onPress={appendInput}
       />
-    </>
+    </View>
   );
 }
 
-export default IngredientsInput;
+export default InstructionsInput;

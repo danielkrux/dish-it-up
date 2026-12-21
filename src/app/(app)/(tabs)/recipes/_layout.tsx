@@ -59,33 +59,34 @@ export default function HomeTabLayout() {
               sheetAllowedDetents: "fitToContents",
               sheetGrabberVisible: true,
               headerShadowVisible: false,
-              headerTitleStyle: {
-                fontFamily: "Fraunces-Bold",
-                fontSize: theme.fontSize.xxl,
-                fontWeight: "bold",
-              },
+              contentStyle: { backgroundColor: appTheme.colors.background },
             }}
           />
           <Stack.Screen
             name="add/custom"
             options={{
-              headerTitle: "Create Recipe",
-              presentation: "formSheet",
-              sheetAllowedDetents: "fitToContents",
-              sheetGrabberVisible: true,
+              headerTitle: "Custom recipe",
               headerShadowVisible: false,
               headerTitleStyle: {
                 fontFamily: "Fraunces-Bold",
-                fontSize: theme.fontSize.xxl,
-                fontWeight: "bold",
+                fontSize: theme.fontSize.xl,
+                color: appTheme.colors.foreground,
               },
+              headerStyle: { backgroundColor: appTheme.colors.background },
+              contentStyle: { backgroundColor: appTheme.colors.background },
             }}
           />
           <Stack.Screen
             name="add/[url]"
             options={{
               headerShown: false,
-              presentation: "formSheet",
+              contentStyle: { backgroundColor: appTheme.colors.background },
+            }}
+          />
+          <Stack.Screen
+            name="[id]/edit"
+            options={{
+              contentStyle: { backgroundColor: appTheme.colors.background },
             }}
           />
           <Stack.Screen

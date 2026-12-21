@@ -30,6 +30,7 @@
     "@gorhom/bottom-sheet": "^5.2.6",
     "@gorhom/portal": "^1.0.14",
     "@hookform/resolvers": "^3.10.0",
+    "@lodev09/react-native-true-sheet": "^4.2.3",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.2.1",
     "@radix-ui/react-popover": "^1.1.15",
