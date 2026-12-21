@@ -1,36 +1,56 @@
-import { NativeWindStyleSheet, useColorScheme } from "nativewind";
-import React from "react";
+import { colorScheme } from "nativewind";
+import { useCallback } from "react";
+import { Appearance, Platform } from "react-native";
 import { useMMKVString } from "react-native-mmkv";
+
 import { storage } from "~/utils/storage";
 
 const SELECTED_THEME = "SELECTED_THEME";
 export type ColorSchemeType = "light" | "dark" | "system";
+
+function normalizePreference(value?: string): ColorSchemeType {
+  if (value === "light" || value === "dark" || value === "system") {
+    return value;
+  }
+  return "system";
+}
+
+export function applyColorScheme(preference: ColorSchemeType) {
+  colorScheme.set(preference);
+  if (Platform.OS !== "web" && typeof Appearance.setColorScheme === "function") {
+    Appearance.setColorScheme(
+      preference === "system" ? "unspecified" : preference,
+    );
+  }
+}
+
 /**
- * this hooks should only be used while selecting the theme
- * This hooks will return the selected theme which is stored in MMKV
- * selectedTheme should be one of the following values 'light', 'dark' or 'system'
- * don't use this hooks if you want to use it to style your component based on the theme use useColorScheme from nativewind instead
- *
+ * Persists and updates the user's selected theme preference (`light`, `dark`, or `system`).
+ * Use `useAppTheme()` when reading resolved colors for rendering.
  */
 export const useSelectedTheme = () => {
-  const { colorScheme: _color, setColorScheme } = useColorScheme();
   const [theme, _setTheme] = useMMKVString(SELECTED_THEME, storage);
 
-  const setSelectedTheme = React.useCallback(
-    (t: ColorSchemeType) => {
-      setColorScheme(t);
-      _setTheme(t);
+  const setSelectedTheme = useCallback(
+    (next: ColorSchemeType) => {
+      _setTheme(next);
+      applyColorScheme(next);
     },
-    [setColorScheme, _setTheme]
+    [_setTheme],
   );
 
-  const selectedTheme = (theme ?? "system") as ColorSchemeType;
+  const selectedTheme = normalizePreference(theme);
   return { selectedTheme, setSelectedTheme } as const;
 };
-// to be used in the root file to load the selected theme from MMKV
+
+/**
+ * Call once at app startup to align NativeWind and native Appearance with the saved preference.
+ */
 export const loadSelectedTheme = () => {
-  const theme = storage.getString(SELECTED_THEME);
-  if (theme !== undefined) {
-    NativeWindStyleSheet.setColorScheme(theme as ColorSchemeType);
+  try {
+    const preference = normalizePreference(storage.getString(SELECTED_THEME));
+    applyColorScheme(preference);
+  } catch {
+    // Ignore storage access errors during test/SSR initialization.
   }
 };

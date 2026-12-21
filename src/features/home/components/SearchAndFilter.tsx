@@ -1,101 +1,45 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, ScrollView, View } from "react-native";
+import { useQuery } from "@tanstack/react-query";
 
-import { SearchBar } from "~/components/SearchBar";
-import Text from "~/components/Text";
-import useFilterRecipes from "~/features/home/hooks/useFilterRecipes";
-import type { HomeSearchParams } from "~/features/home/types";
-import { useThemeConfig } from "~/hooks/useThemeConfig";
-import { colors } from "~/theme";
-import { cn } from "~/utils/tailwind";
+import { CATEGORIES_QUERY_KEY } from "~/features/app/app.constants";
+import { getCategories } from "~/features/recipe/recipe.service";
+import useRecipeFilters from "../hooks/useRecipeFilters";
+import { RecipeSearchAndFilter } from "./RecipeSearchAndFilter";
 
 type SearchAndFilterProps = {
   className?: string;
   contentPaddingHorizontal?: number;
 };
 
+/**
+ * Legacy URL-backed wrapper retained for Meal Planner's `RecipeSelectList` until Step 6.
+ */
 function SearchAndFilter({
   className,
   contentPaddingHorizontal,
 }: SearchAndFilterProps) {
-  const router = useRouter();
-  const theme = useThemeConfig();
-  const { q } = useLocalSearchParams<HomeSearchParams>();
-  const query = typeof q === "string" ? q : "";
-
-  const filter = useFilterRecipes();
-
-  function handleChangeQuery(text: string) {
-    router.setParams({ q: text || undefined });
-  }
+  const filters = useRecipeFilters({ mode: "url" });
+  const { data: categories } = useQuery([CATEGORIES_QUERY_KEY], getCategories, {
+    select: (data) =>
+      data
+        .filter((category) => category.numberOfRecipes > 0)
+        .map((category) => ({ id: String(category.id), name: category.name })),
+  });
 
   return (
-    <View className={cn("gap-2", className)}>
-      <SearchBar
-        placeholder="Search recipes"
-        value={query}
-        onChangeText={handleChangeQuery}
-        style={
-          contentPaddingHorizontal
-            ? { marginHorizontal: contentPaddingHorizontal }
-            : undefined
-        }
-      />
-      {filter.data && filter.data.length > 1 && (
-        <ScrollView
-          horizontal
-          keyboardShouldPersistTaps="handled"
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{
-            gap: 8,
-            alignItems: "center",
-            paddingVertical: 4,
-            paddingHorizontal: contentPaddingHorizontal ?? 0,
-          }}
-        >
-          {filter.data.map((category) => {
-            const selected = filter.isSelected(category);
-
-            return (
-              <Pressable
-                key={category.value}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                hitSlop={4}
-                onPress={() => filter.onFilter(category)}
-                style={{
-                  backgroundColor: selected
-                    ? theme.colors.primary
-                    : theme.dark
-                      ? colors.gray[900]
-                      : colors.gray[50],
-                  paddingHorizontal: 14,
-                  paddingVertical: 8,
-                  borderRadius: 24,
-                  borderWidth: 1,
-                  borderColor: selected
-                    ? theme.colors.primary
-                    : theme.dark
-                      ? colors.gray[800]
-                      : colors.gray[200],
-                }}
-              >
-                <Text
-                  className={cn(
-                    "text-sm font-body-bold",
-                    selected
-                      ? "text-white dark:text-gray-950"
-                      : "text-gray-900 dark:text-gray-100",
-                  )}
-                >
-                  {category.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      )}
-    </View>
+    <RecipeSearchAndFilter
+      className={className}
+      contentPaddingHorizontal={contentPaddingHorizontal}
+      query={filters.query}
+      onChangeQuery={filters.setQuery}
+      categoryId={filters.categoryId}
+      onSelectCategory={filters.setCategoryId}
+      quickOnly={filters.quickOnly}
+      onToggleQuick={filters.toggleQuickOnly}
+      favoritesOnly={filters.favoritesOnly}
+      onToggleFavorites={filters.toggleFavoritesOnly}
+      onClearAllChipFilters={filters.clearQuickAndFavorites}
+      categories={categories}
+    />
   );
 }
 

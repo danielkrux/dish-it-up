@@ -1,87 +1,156 @@
 import {
   ActivityIndicator,
-  Pressable,
-  type PressableProps,
+  type PressableProps as RNPressableProps,
 } from "react-native";
+
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import { cn } from "~/utils/tailwind";
-import theme, { colors } from "../theme";
-import Icon, { type IconProps } from "./Icon";
+import Icon, { type IconName } from "./Icon";
+import { Pressable } from "./Pressable";
 import Text from "./Text";
 
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "ghost"
+  | "subtle"
+  | "destructive";
+
+export type ButtonSize = "sm" | "md" | "small" | "large";
+
 export type ButtonProps = {
-  size?: "small" | "large";
-  variant?: "primary" | "secondary" | "ghost";
-  children: string;
+  label?: string;
+  /** @deprecated Prefer `label`. */
+  children?: string;
+  size?: ButtonSize;
+  variant?: ButtonVariant;
+  fullWidth?: boolean;
   loading?: boolean;
-  icon?: IconProps["name"];
-} & PressableProps;
+  icon?: IconName;
+  iconPosition?: "left" | "right";
+  className?: string;
+} & Omit<RNPressableProps, "children">;
+
+const variantContainerClasses: Record<ButtonVariant, string> = {
+  primary: "bg-primary",
+  secondary: "bg-surface",
+  subtle: "bg-highlight-surface",
+  ghost: "bg-transparent",
+  destructive: "bg-danger",
+};
+
+const variantTextClasses: Record<ButtonVariant, string> = {
+  primary: "text-on-primary",
+  secondary: "text-foreground",
+  subtle: "text-highlight-foreground",
+  ghost: "text-accent",
+  destructive: "text-on-danger",
+};
+
+function resolveSize(size: ButtonSize | undefined, isLegacy: boolean) {
+  if (size === "small" || size === "sm") return "sm" as const;
+  if (size === "large" || size === "md") return "md" as const;
+  return isLegacy ? ("sm" as const) : ("md" as const);
+}
 
 function Button({
   variant = "primary",
-  size = "small",
+  size,
+  label,
+  children,
+  fullWidth,
   disabled,
   loading,
-  children,
   style,
   icon,
+  iconPosition = "left",
+  className,
+  accessibilityLabel,
   ...props
 }: ButtonProps) {
+  const appTheme = useAppTheme();
+  const isLegacy = label === undefined;
+  const resolvedSize = resolveSize(size, isLegacy);
+  const text = label ?? children ?? "";
+  const isDisabled = Boolean(disabled || loading);
+
+  const shouldStretch =
+    fullWidth !== undefined
+      ? fullWidth
+      : isLegacy
+        ? size === "large"
+        : resolvedSize === "md";
+
+  const spinnerColor =
+    variant === "primary"
+      ? appTheme.colors.onPrimary
+      : variant === "destructive"
+        ? appTheme.colors.onDanger
+        : variant === "subtle"
+          ? appTheme.colors.highlightForeground
+          : variant === "ghost"
+            ? appTheme.colors.accent
+            : appTheme.colors.foreground;
+
+  const iconSize = resolvedSize === "sm" ? 15 : 17;
+
   return (
     <Pressable
-      style={style}
       {...props}
-      role="button"
-      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? text}
+      accessibilityState={{ disabled: isDisabled, busy: Boolean(loading) }}
+      disabled={isDisabled}
+      pressedOpacity={0.8}
+      style={
+        typeof style === "function"
+          ? (state) => [{ borderCurve: "continuous" }, style(state)]
+          : [{ borderCurve: "continuous" }, style]
+      }
       className={cn(
-        "rounded-lg items-center justify-center py-4 px-4 self-stretch bg-primary",
-        {
-          "opacity-90": loading,
-          "bg-acapulco-300/20": variant === "secondary",
-          "bg-transparent": variant === "ghost",
-          "py-1.5 self-start": size === "small",
-          "flex-row gap-2": icon,
-          "opacity-50": disabled,
-        },
-        props.className
+        "flex-row items-center justify-center gap-2",
+        variantContainerClasses[variant],
+        resolvedSize === "sm"
+          ? "min-h-[36px] rounded-xl px-3.5 py-2"
+          : "min-h-[48px] rounded-2xl px-4 py-3",
+        shouldStretch ? "self-stretch" : "self-start",
+        className,
       )}
     >
-      {icon && (
-        <Icon
-          className={cn(" text-white", {
-            "text-gray-800 dark:text-white": variant === "ghost",
-            "text-acapulco-400": variant === "secondary",
-          })}
-          strokeWidth={3}
-          name={icon}
-          size={16}
-        />
-      )}
-      {!loading ? (
-        <Text
-          className={cn(
-            "font-body-bold text-white",
-            {
-              "text-gray-800 dark:text-white": variant === "ghost",
-              "text-acapulco-400": variant === "secondary",
-              "text-sm": size === "small",
-            },
-            "text-base"
-          )}
-        >
-          {children}
-        </Text>
-      ) : (
+      {loading ? (
         <ActivityIndicator
-          className="my-[2] px-2"
+          className="my-[1px]"
           size="small"
-          color={
-            variant === "primary"
-              ? "#fff"
-              : variant === "secondary"
-              ? colors.primary[400]
-              : theme.colors.secondary
-          }
+          color={spinnerColor}
         />
+      ) : (
+        <>
+          {icon && iconPosition === "left" ? (
+            <Icon
+              className={variantTextClasses[variant]}
+              strokeWidth={2.2}
+              name={icon}
+              size={iconSize}
+            />
+          ) : null}
+          <Text
+            className={cn(
+              "font-body-bold",
+              resolvedSize === "sm" ? "text-sm leading-5" : "text-base leading-5",
+              variantTextClasses[variant],
+            )}
+          >
+            {text}
+          </Text>
+          {icon && iconPosition === "right" ? (
+            <Icon
+              className={variantTextClasses[variant]}
+              strokeWidth={2.2}
+              name={icon}
+              size={iconSize}
+            />
+          ) : null}
+        </>
       )}
     </Pressable>
   );

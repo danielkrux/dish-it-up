@@ -2,11 +2,11 @@ import { Redirect, Stack } from "expo-router";
 
 import { Platform, View } from "react-native";
 import useAuth from "~/hooks/useAuth";
-import { useThemeConfig } from "~/hooks/useThemeConfig";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import { isTablet, isWeb } from "~/theme";
 
 function Layout() {
-  const theme = useThemeConfig();
+  const appTheme = useAppTheme();
   const { session, isLoading } = useAuth();
 
   if (isLoading) {
@@ -19,13 +19,14 @@ function Layout() {
 
   return (
     <View
-      className="flex-1 px-0 max-h-screen w-screen dark:bg-gray-950"
+      className="flex-1 px-0 max-h-screen w-screen bg-background"
       style={{ paddingHorizontal: isWeb && isTablet ? 32 : 0 }}
     >
       <Stack
         screenOptions={{
           headerShadowVisible: false,
-          headerTintColor: theme.colors.text,
+          headerTintColor: appTheme.colors.foreground,
+          contentStyle: { backgroundColor: appTheme.colors.background },
         }}
       >
         <Stack.Screen

@@ -12,7 +12,7 @@ function GroceryListLayout() {
           headerTitle: "Meal Planner",
           title: "Meal Planner",
           headerTitleStyle: {
-            fontFamily: "Heading",
+            fontFamily: "Fraunces-Bold",
             fontSize: theme.fontSize.xxl,
             fontWeight: "bold",
           },

@@ -10,7 +10,7 @@ export default (): ExpoConfig => ({
   version: "1.4.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
-  userInterfaceStyle: "light",
+  userInterfaceStyle: "automatic",
   scheme: "dishitup",
   android: {
     adaptiveIcon: {
@@ -54,7 +54,16 @@ export default (): ExpoConfig => ({
     },
   },
   plugins: [
-    "expo-font",
+    [
+      "expo-font",
+      {
+        fonts: [
+          "./assets/fonts/Fraunces-Bold.ttf",
+          "./assets/fonts/DMSans-Regular.ttf",
+          "./assets/fonts/DMSans-Bold.ttf",
+        ],
+      },
+    ],
     "expo-asset",
     "expo-secure-store",
     "expo-image",

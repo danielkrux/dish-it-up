@@ -42,10 +42,10 @@ export default function RecipeDetailPage() {
           headerTransparent: true,
           headerLargeTitle: true,
           headerTitleStyle: {
-            fontFamily: "Heading",
+            fontFamily: "Fraunces-Bold",
           },
           headerLargeTitleStyle: {
-            fontFamily: "Heading",
+            fontFamily: "Fraunces-Bold",
           },
         }}
       />

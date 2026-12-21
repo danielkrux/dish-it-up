@@ -11,17 +11,28 @@ export type IconProps = {
   name: IconName;
   size?: number;
   strokeWidth?: number;
+  color?: string;
+  fill?: string;
   className?: string;
-  style?: StyleProp<ViewStyle> & { color: string };
+  style?: StyleProp<ViewStyle> & { color?: string };
 };
 
-function Icon({ name, size = 24, strokeWidth, style, className }: IconProps) {
-  // @ts-expect-error
+function Icon({
+  name,
+  size = 24,
+  strokeWidth,
+  color,
+  fill,
+  style,
+  className,
+}: IconProps) {
+  // @ts-expect-error lucide icons dictionary lookup by dynamic name
   // eslint-disable-next-line import/namespace
   const LucideIcon = icons[name as string];
 
-  if (name === "logo")
+  if (name === "logo") {
     return <Logo width={size} height={size} className={className} />;
+  }
 
   if (!LucideIcon) return null;
 
@@ -31,8 +42,10 @@ function Icon({ name, size = 24, strokeWidth, style, className }: IconProps) {
     <LucideIcon
       style={style}
       size={size}
+      color={color}
+      fill={fill ?? "none"}
       strokeWidth={strokeWidth}
-      className={cn("dark:text-white text-gray-950", className)}
+      className={cn(color ? undefined : "text-foreground", className)}
     />
   );
 }

@@ -16,7 +16,7 @@ function AccountLayout() {
           headerTitle: "Account",
           title: "Account",
           headerTitleStyle: {
-            fontFamily: "Heading",
+            fontFamily: "Fraunces-Bold",
             fontSize: theme.fontSize.xxl,
             fontWeight: "bold",
           },

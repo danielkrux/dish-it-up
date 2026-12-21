@@ -11,7 +11,23 @@ module.exports = {
         "screen-3/4": "75vh",
       },
       colors: {
-        primary: "#68A691",
+        background: "rgb(var(--color-background) / <alpha-value>)",
+        surface: "rgb(var(--color-surface) / <alpha-value>)",
+        foreground: "rgb(var(--color-foreground) / <alpha-value>)",
+        muted: "rgb(var(--color-muted) / <alpha-value>)",
+        border: "rgb(var(--color-border) / <alpha-value>)",
+        primary: "rgb(var(--color-primary) / <alpha-value>)",
+        "on-primary": "rgb(var(--color-on-primary) / <alpha-value>)",
+        accent: "rgb(var(--color-accent) / <alpha-value>)",
+        highlight: "rgb(var(--color-highlight) / <alpha-value>)",
+        "highlight-surface":
+          "rgb(var(--color-highlight-surface) / <alpha-value>)",
+        "highlight-foreground":
+          "rgb(var(--color-highlight-foreground) / <alpha-value>)",
+        danger: "rgb(var(--color-danger) / <alpha-value>)",
+        "on-danger": "rgb(var(--color-on-danger) / <alpha-value>)",
+
+        // Legacy palette retained for unmigrated screens.
         secondary: "#BFD3C1",
         tertiary: "#FFE5D4",
         quaternary: "#FFCAD4",
@@ -43,6 +59,15 @@ module.exports = {
           950: "#272a29",
         },
       },
+      fontSize: {
+        "ds-display": ["38px", { lineHeight: "42px", letterSpacing: "-0.03em" }],
+        "ds-title": ["32px", { lineHeight: "36px", letterSpacing: "-0.03em" }],
+        "ds-heading": ["26px", { lineHeight: "30px", letterSpacing: "-0.025em" }],
+        "ds-subheading": [
+          "22px",
+          { lineHeight: "26px", letterSpacing: "-0.02em" },
+        ],
+      },
       gridTemplateColumns: {
         dashboard: "270px 1fr",
       },
@@ -51,9 +76,9 @@ module.exports = {
       },
     },
     fontFamily: {
-      body: ["Body"],
-      display: ["Heading"],
-      "body-bold": ["BodyBold"],
+      body: ["DMSans-Regular"],
+      display: ["Fraunces-Bold"],
+      "body-bold": ["DMSans-Bold"],
     },
   },
   darkMode: "class",

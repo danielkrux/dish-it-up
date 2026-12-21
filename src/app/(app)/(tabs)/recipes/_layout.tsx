@@ -1,7 +1,7 @@
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { Stack, router, useGlobalSearchParams } from "expo-router";
 import { useRef } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
 import IconButton from "~/components/IconButton";
 import Text from "~/components/Text";
@@ -10,31 +10,44 @@ import LogRecipe from "~/features/recipe/components/LogRecipe";
 import RecipeDetailMenu from "~/features/recipe/components/RecipeDetail/Menu";
 import RecipeDetail from "~/features/recipe/components/RecipeDetail/RecipeDetail";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import theme, { isTablet, isWeb } from "~/theme";
 
 export default function HomeTabLayout() {
   const ref = useRef<BottomSheetModal>(null);
+  const appTheme = useAppTheme();
 
   const params = useGlobalSearchParams<HomeSearchParams>();
   const recipeId = params.recipe;
   const { data } = useFetchRecipe(recipeId);
 
   return (
-    <View className="flex-1 flex-row">
-      <View className="flex-1 max-w-xl md:border-r md:border-r-gray-100 md:dark:border-r-gray-800">
-        <Stack>
+    <View className="flex-1 flex-row bg-background">
+      <View className="flex-1 max-w-xl md:border-r md:border-r-border">
+        <Stack
+          screenOptions={{
+            headerShadowVisible: false,
+            headerTintColor: appTheme.colors.foreground,
+            contentStyle: { backgroundColor: appTheme.colors.background },
+          }}
+        >
           <Stack.Screen
             name="index"
             options={{
               headerShadowVisible: false,
-              headerTransparent: true,
+              headerTransparent: Platform.OS === "ios",
               headerTitle: "Recipes",
               title: "Recipes",
               headerTitleStyle: {
-                fontFamily: "Heading",
+                fontFamily: "Fraunces-Bold",
                 fontSize: theme.fontSize.xxl,
-                fontWeight: "bold",
+                color: appTheme.colors.foreground,
               },
+              headerStyle:
+                Platform.OS === "ios"
+                  ? undefined
+                  : { backgroundColor: appTheme.colors.background },
+              contentStyle: { backgroundColor: appTheme.colors.background },
             }}
           />
           <Stack.Screen
@@ -46,7 +59,7 @@ export default function HomeTabLayout() {
               sheetGrabberVisible: true,
               headerShadowVisible: false,
               headerTitleStyle: {
-                fontFamily: "Heading",
+                fontFamily: "Fraunces-Bold",
                 fontSize: theme.fontSize.xxl,
                 fontWeight: "bold",
               },
@@ -61,7 +74,7 @@ export default function HomeTabLayout() {
               sheetGrabberVisible: true,
               headerShadowVisible: false,
               headerTitleStyle: {
-                fontFamily: "Heading",
+                fontFamily: "Fraunces-Bold",
                 fontSize: theme.fontSize.xxl,
                 fontWeight: "bold",
               },
@@ -97,12 +110,12 @@ export default function HomeTabLayout() {
       {recipeId && isTablet && (
         <View
           style={{ paddingTop: isTablet && isWeb ? 40 : 0 }}
-          className="flex-1 pt-0"
+          className="flex-1 pt-0 bg-background"
         >
           <View className="flex-row justify-between items-start px-4 py-2">
             <Text
-              type="header"
-              className="text-5xl max-w-screen-md leading-snug"
+              variant="title"
+              className="max-w-screen-md leading-snug"
             >
               {data?.name}
             </Text>
@@ -110,11 +123,12 @@ export default function HomeTabLayout() {
               <IconButton
                 size="medium"
                 icon="Maximize2"
+                accessibilityLabel="Open full recipe"
                 onPress={() => router.navigate(`/recipes/${recipeId}/`)}
               />
               <RecipeDetailMenu
                 recipeId={recipeId}
-                onShowLogRecipe={ref.current?.present}
+                onShowLogRecipe={() => ref.current?.present()}
               />
             </View>
           </View>

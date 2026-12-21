@@ -12,7 +12,7 @@ function GroceryListLayout() {
           headerTitle: "Groceries",
           title: "Groceries",
           headerTitleStyle: {
-            fontFamily: "Heading",
+            fontFamily: "Fraunces-Bold",
             fontSize: theme.fontSize.xxl,
             fontWeight: "bold",
           },
