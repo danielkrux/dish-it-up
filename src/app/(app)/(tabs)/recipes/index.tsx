@@ -143,7 +143,6 @@ export default function Home() {
     filters.sortOptions,
     hasSheetFilters,
   ]);
-
   const totalMatches = (featured ? 1 : 0) + remaining.length;
   const sectionTitle = isLoading
     ? undefined
@@ -153,21 +152,6 @@ export default function Home() {
 
   const toolbar = (
     <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Menu
-        icon="arrow.up.arrow.down"
-        title="Sort"
-        accessibilityLabel="Sort recipes"
-      >
-        {filters.sortOptions.map((option) => (
-          <Stack.Toolbar.MenuAction
-            key={option.value}
-            isOn={filters.isSortSelected(option)}
-            onPress={() => filters.setSort(option.value)}
-          >
-            {option.label}
-          </Stack.Toolbar.MenuAction>
-        ))}
-      </Stack.Toolbar.Menu>
       <Stack.Toolbar.Button
         icon="plus"
         accessibilityLabel="Add recipe"
@@ -182,11 +166,7 @@ export default function Home() {
         {toolbar}
         <Screen padded className="justify-center">
           <View className="rounded-3xl bg-surface p-8 items-center gap-3">
-            <Icon
-              name="CloudOff"
-              size={44}
-              color={appTheme.colors.muted}
-            />
+            <Icon name="CloudOff" size={44} color={appTheme.colors.muted} />
             <Text variant="heading" className="text-center">
               Couldn’t load recipes
             </Text>
