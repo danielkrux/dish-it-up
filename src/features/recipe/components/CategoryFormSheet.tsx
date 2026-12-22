@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { View } from "react-native";
 
-import { FormSheet } from "~/components/FormSheet";
+import Button from "~/components/Button";
 import InputBase from "~/components/Inputs/TextInputBase";
+import Sheet from "~/components/Sheet";
 import useCreateCategory from "../hooks/useCreateCategory";
 import useUpdateCategory from "../hooks/useUpdateCategory";
 import type { CategoryWithCount } from "../recipe.types";
@@ -94,33 +94,39 @@ export function CategoryFormSheet({
   }
 
   return (
-    <FormSheet
+    <Sheet
       name="category-form"
       open={open}
       onDismiss={onDismiss}
       title={isEditing ? "Rename category" : "New category"}
-      submitLabel={isEditing ? "Save" : "Create"}
-      submitting={isSubmitting}
-      submitDisabled={!name.trim() || isSubmitting}
-      onSubmit={handleSubmit}
+      // submitLabel={isEditing ? "Save" : "Create"}
+      // submitting={isSubmitting}
+      // submitDisabled={!name.trim() || isSubmitting}
+      // onSubmit={handleSubmit}
     >
-      <View className="pb-2">
-        <InputBase
-          label="Category name"
-          placeholder="e.g. Weeknight, Pasta…"
-          value={name}
-          onChangeText={(value) => {
-            setName(value);
-            if (error) setError(undefined);
-          }}
-          error={error}
-          maxLength={60}
-          autoFocus
-          returnKeyType="done"
-          onSubmitEditing={handleSubmit}
-        />
-      </View>
-    </FormSheet>
+      <InputBase
+        label="Category name"
+        placeholder="e.g. Weeknight, Pasta…"
+        value={name}
+        onChangeText={(value) => {
+          setName(value);
+          if (error) setError(undefined);
+        }}
+        error={error}
+        maxLength={60}
+        autoFocus
+        returnKeyType="done"
+        onSubmitEditing={handleSubmit}
+        containerClassName="mb-8"
+      />
+      <Button
+        label={isEditing ? "Save" : "Create"}
+        onPress={handleSubmit}
+        disabled={!name.trim() || isSubmitting}
+        className="mb-2"
+      />
+      <Button label="Cancel" onPress={onDismiss} variant="ghost" />
+    </Sheet>
   );
 }
 
