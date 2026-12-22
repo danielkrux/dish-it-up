@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dish it up — Interactive design review</title>
+<link rel="stylesheet" href="review.css">
+<link rel="stylesheet" href="kitchen.css">
+<body data-palette="Sage">
+<header>
+  <strong class="brand"><svg viewBox="0 0 48 46" width="43" aria-hidden="true"><path fill="#e44120" d="M23 11C-1 1-6 38 17 43Q29 46 39 39C54 24 41 2 23 11"/><path fill="#376433" d="M22 12Q17 4 8 6L17 13 7 16 20 17 19 24 25 17 35 21 30 14 40 9 26 11 30 2 26 1Z"/><path d="M6 27Q6 33 11 36" fill="none" stroke="#ffdf98" stroke-width="3" stroke-linecap="round"/></svg>Dish it up</strong>
+  <div id="modes"></div>
+  <div class="tools">
+    <label class="colours" title="Colour palette"><span aria-hidden="true"></span><select aria-label="Colour palette" onchange="document.body.dataset.palette=this.value">
+      <option>Sage</option><option>Tomato</option><option>Basil</option><option>Blueberry</option><option>Plum</option>
+    </select></label>
+    <button id="notes" aria-label="Design notes" title="Design notes">Design notes</button>
+  </div>
+</header>
+<main></main>
+<dialog><button class="round" onclick="this.parentNode.close()" aria-label="Close notes">×</button>
+  <h1>Design notes</h1><p>Tap either preview to explore both. The recipe data and cooking steps are illustrative; changes stay in this page.</p>
+  <h2>Make choosing easier</h2><p>The <a href="screenshots/01-recipes.png">original list</a> repeats clipped introductions and faint time labels. The floating search bar covers a row and <a href="screenshots/02-filter.png">hides filters</a>. A later <a href="screenshots/08-search.png">search layout</a> moves controls up, but categories run off the edge. Keep search visible, expose short filters, and show time before prose. Tonight’s pick stays in place when you switch layouts.</p>
+  <h2>Type with two jobs</h2><p>Replace the geometric Josefin Sans and Noto Sans pairing with Fraunces for warmth and DM Sans for clarity. Use 38px screen titles, 28px featured titles, 18px card names, 16px body and 14px metadata. The <a href="screenshots/03-linguine.png">detail title</a> should wrap, not disappear behind an ellipsis.</p>
+  <h2>Five colour directions</h2><p>Sage pairs forest green with warm oat by day and olive with charcoal at night. Switch to Tomato for a lighter cream background and coral accents. Both keep the butter highlights. Basil, Blueberry and Plum change the surfaces too. Unlike the <a href="screenshots/11-dark.png">system-dark capture</a>, each palette has dedicated dark surfaces and lighter accents. Photos retain their colour.</p>
+  <p>Search by ingredient or recipe and use the same filters when planning a meal. Planner searches stay separate from Recipes. On a recipe, scan a simple ingredient list; check items off only while shopping or cooking.</p>
+  <h2>Leave room to cook</h2><p>The floating cooking action covers ingredients on the <a href="screenshots/09-tart.png">tart</a> and <a href="screenshots/10-bowl.png">bowl</a>. Give it a dedicated footer. The <a href="screenshots/04-cooking.png">cooking screen</a> says “Step 11” and “1 / 11” together. Use one progress value and large, hands-busy controls.</p>
+  <h2>Two ways to add a recipe</h2><p>The <a href="screenshots/12-import.png">add sheet</a> gives the website route priority. Keep one clear manual alternative, without making people scroll past unavailable photo uploads. The <a href="screenshots/13-custom.png">custom form</a> and its <a href="screenshots/14-instructions.png">last row</a> showed no visible Save action. Pin it below the editor instead.</p>
+  <p>The <a href="screenshots/15-import-review.png">moussaka import</a> suggested breakfast as well as dinner. Make suggestions easy to correct, keep the source visible and allow edits to <a href="screenshots/16-import-details.png">ingredients and steps</a>. Try the example link for an offline preview; no URL is sent anywhere.</p>
+  <h2>Connect the tabs</h2><p>The empty <a href="screenshots/05-groceries.png">shopping list</a> offers little guidance. Let people build it from the <a href="screenshots/06-planner.png">week</a> and show checked progress. Put favourites alongside <a href="screenshots/07-account.png">cooking history</a> so past meals are easy to find.</p>
+  <h2>Keep settings within reach</h2><p>The first <a href="screenshots/17-settings.png">settings row</a> sits behind the status bar. Opening <a href="screenshots/18-categories.png">categories</a> by deep link revealed two more covered rows. Keep navigation separate from scrolling content, show recipe counts and reuse the <a href="screenshots/19-new-category.png">category prompt</a> as a bottom sheet from either an editor or Settings.</p>
+  <p>Give <a href="screenshots/20-privacy.png">Privacy</a> and <a href="screenshots/21-terms.png">Terms</a> a dedicated reading view. Separate sign-out from deletion and replace the generic <a href="screenshots/22-delete-confirmation.png">Confirm</a> with an explicit destructive action. Both account actions are simulations.</p>
+  <h2>Highlight what goes in now</h2><p>In <a href="screenshots/04-cooking.png">cook mode</a>, the app already highlights ingredient names and prioritizes matching quantities. Keep that pairing: a butter-yellow marker in the instruction and a matching checklist below it. Try the linguine and advance to step three. Open “All ingredients” to check the rest without leaving the step.</p>
+  <h2>Two ways to plan</h2><p>The <a href="screenshots/06-planner.png">original planner</a> repeats seven plus signs without dates. In Planner, switch between <b>Week</b> for spotting gaps and <b>Day</b> for deciding what to cook. Both use the same meals and notes. From a recipe, choose Plan or open the three-dot menu to schedule it for today or the next six days.</p>
+</dialog>
+<script src="assets/cook-matcher.js"></script><script src="kitchen.js"></script>
+<script src="assets/icons.js"></script><script src="assets/settings-content.js"></script><script src="settings.js"></script><script src="add-recipe.js"></script><script src="recipe-actions.js"></script><script src="review.js"></script>
+</html>

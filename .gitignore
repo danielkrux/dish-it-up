@@ -3,8 +3,6 @@
 # dependencies
 node_modules/
 
-design-review/
-
 # Expo
 .expo/
 dist/
