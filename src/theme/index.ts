@@ -44,11 +44,11 @@ export default {
     xl: 24,
   } as const,
   fontSize: {
-    xs: 10,
-    s: 12,
-    m: 14,
-    l: 16,
-    xl: 20,
-    xxl: 30,
+    xs: 12,
+    s: 14,
+    m: 16,
+    l: 18,
+    xl: 22,
+    xxl: 32,
   } as const,
 };

@@ -42,12 +42,7 @@ function parseLocalDate(value: string): Date | null {
   return parsed;
 }
 
-export function LogRecipe({
-  open,
-  onDismiss,
-  recipeId,
-  onSave,
-}: LogRecipeProps) {
+function LogRecipe({ open, onDismiss, recipeId, onSave }: LogRecipeProps) {
   const appTheme = useAppTheme();
   const queryClient = useQueryClient();
   const { data } = useFetchRecipe(recipeId);
@@ -201,16 +196,16 @@ export function LogRecipe({
                   accessibilityRole="button"
                   accessibilityLabel={`${score} star${score === 1 ? "" : "s"}`}
                   accessibilityState={{ selected: stars === score }}
-                  onPress={() => setStars((prev) => (prev === score ? null : score))}
+                  onPress={() =>
+                    setStars((prev) => (prev === score ? null : score))
+                  }
                   className="w-11 h-11 rounded-full items-center justify-center"
                 >
                   <Icon
                     name="Star"
                     size={28}
                     color={
-                      filled
-                        ? appTheme.colors.accent
-                        : appTheme.colors.border
+                      filled ? appTheme.colors.accent : appTheme.colors.border
                     }
                     fill={filled ? appTheme.colors.accent : "none"}
                   />

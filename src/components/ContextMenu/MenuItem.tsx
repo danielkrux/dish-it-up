@@ -19,7 +19,7 @@ function MenuItem({ label, icon, onPress, destructive }: MenuItemProps) {
 			activeOpacity={0.8}
 			style={[styles.container, destructive && styles.desctructive]}
 		>
-			<Text style={destructive && styles.destructiveText} type="body" size="l">
+			<Text style={destructive && styles.destructiveText} variant="body" weight="bold">
 				{label}
 			</Text>
 			{icon && (

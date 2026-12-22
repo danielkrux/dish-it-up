@@ -66,7 +66,7 @@ const InputBase = forwardRef<RNTextInput, InputBaseProps>(
           />
         </View>
         {error ? (
-          <Text variant="footnote" tone="danger" className="mt-1.5 ml-0.5">
+          <Text variant="caption" tone="danger" className="mt-1.5 ml-0.5">
             {error}
           </Text>
         ) : null}

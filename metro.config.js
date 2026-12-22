@@ -22,4 +22,5 @@ config.transformer.minifierConfig.compress.drop_console = true;
 
 module.exports = withNativeWind(config, {
   input: "./styles.css",
+  inlineRem: 16,
 });

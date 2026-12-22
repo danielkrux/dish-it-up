@@ -136,7 +136,7 @@ function Button({
           <Text
             className={cn(
               "font-body-bold",
-              resolvedSize === "sm" ? "text-sm leading-5" : "text-base leading-5",
+              resolvedSize === "sm" ? "text-sm leading-5" : "text-base leading-6",
               variantTextClasses[variant],
             )}
           >

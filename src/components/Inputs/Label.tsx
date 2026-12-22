@@ -14,7 +14,7 @@ function Label({ children, className, ...props }: LabelProps) {
       weight="bold"
       tone="primary"
       {...props}
-      className={cn("mb-1.5 ml-0.5", className)}
+      className={cn("text-[15px] leading-[20px] mb-1.5 ml-0.5", className)}
     >
       {children}
     </Text>

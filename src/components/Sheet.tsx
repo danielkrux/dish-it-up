@@ -5,11 +5,11 @@ import {
   type TrueSheetProps,
 } from "@lodev09/react-native-true-sheet";
 import {
-  type ComponentRef,
-  type ReactNode,
   useEffect,
   useId,
   useRef,
+  type ComponentRef,
+  type ReactNode,
 } from "react";
 import { Keyboard, ScrollView, View } from "react-native";
 
@@ -175,18 +175,12 @@ export function Sheet({
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 4,
-            paddingBottom: footer ? 24 : Math.max(insets.bottom, 32),
           }}
         >
           {children}
         </ScrollView>
       ) : (
-        <View
-          className="px-5 pt-1"
-          style={{ paddingBottom: footer ? 16 : Math.max(insets.bottom, 28) }}
-        >
-          {children}
-        </View>
+        <View className="px-5 pt-1">{children}</View>
       )}
     </TrueSheet>
   );

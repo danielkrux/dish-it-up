@@ -26,13 +26,13 @@ function Instruction({ instruction, ingredients, match }: InstructionProps) {
     <View className="mb-7">
       <Text
         accessibilityLiveRegion="polite"
-        className="font-body text-[24px] leading-[36px] text-foreground"
+        className="font-body text-[25px] leading-[38px] text-foreground"
       >
         {segments.map((segment, segIndex) =>
           segment.highlighted ? (
             <Text
               key={`seg-${segIndex}`}
-              className="bg-highlight text-foreground font-body-bold text-[24px] leading-[36px]"
+              className="bg-highlight text-foreground font-body-bold text-[25px] leading-[38px]"
             >
               {segment.text}
             </Text>

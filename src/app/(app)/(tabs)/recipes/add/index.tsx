@@ -68,7 +68,7 @@ export default function Add() {
         {aiAvailability === "available" ? (
           <View className="flex-row items-center gap-1.5">
             <Icon name="Sparkles" size={14} color={appTheme.colors.accent} />
-            <Text variant="footnote" tone="accent">
+            <Text variant="caption" tone="accent">
               Apple Intelligence ready
             </Text>
           </View>

@@ -8,7 +8,7 @@ function VerifyEmail() {
   return (
     <View className="flex-1 justify-center items-center px-4">
       <View>
-        <Text className="mb-4" type="header" size="xl">
+        <Text className="mb-4" variant="heading">
           Email verified!
         </Text>
         <Button

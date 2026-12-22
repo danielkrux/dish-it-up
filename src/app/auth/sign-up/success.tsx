@@ -8,13 +8,15 @@ export default function SignUpSuccess() {
 
   return (
     <>
-      <Text className="mb-4" type="header" size="xl">
+      <Text className="mb-4" variant="heading">
         Check your email!
       </Text>
-      <Text className="mb-1 text-center max-w-xs">
+      <Text variant="body" className="mb-1 text-center max-w-xs">
         To confirm your email address, check the mail we sent to
       </Text>
-      <Text type="bodyBold">{email}</Text>
+      <Text variant="body" weight="bold">
+        {email}
+      </Text>
     </>
   );
 }

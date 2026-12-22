@@ -3,7 +3,7 @@ import { Platform, View } from "react-native";
 
 import useAuth from "~/hooks/useAuth";
 import { useAppTheme } from "~/hooks/useThemeConfig";
-import { isTablet, isWeb } from "~/theme";
+import theme, { isTablet, isWeb } from "~/theme";
 
 function Layout() {
   const appTheme = useAppTheme();
@@ -24,6 +24,7 @@ function Layout() {
     headerTintColor: appTheme.colors.foreground,
     headerTitleStyle: {
       fontFamily: "Fraunces-Bold",
+      fontSize: theme.fontSize.xl,
       color: appTheme.colors.foreground,
     },
     contentStyle: { backgroundColor: appTheme.colors.background },

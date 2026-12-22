@@ -70,7 +70,7 @@ export function TonightsPickCard({
             variant="heading"
             tone="inverse"
             numberOfLines={2}
-            className="text-[28px] leading-[31px]"
+            className="text-[29px] leading-[32px]"
           >
             {recipe.name}
           </Text>

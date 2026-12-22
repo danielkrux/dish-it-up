@@ -61,9 +61,7 @@ function Modal({
         className="absolute top-1/2 left-0 right-0 rounded-2xl mx-4 p-4 bg-white dark:bg-gray-800 md:max-w-md md:mx-auto"
       >
         <View className="justify-between flex-row items-center">
-          <Text size="l" type="header">
-            {title}
-          </Text>
+          <Text variant="subheading">{title}</Text>
           <IconButton
             size="medium"
             className="self-end mb-4"
@@ -71,7 +69,9 @@ function Modal({
             onPress={hide}
           />
         </View>
-        <Text className="mb-2">{description}</Text>
+        <Text variant="body" tone="secondary" className="mb-2">
+          {description}
+        </Text>
         {withPrompt && <TextInputBase value={value} onChangeText={setValue} />}
         <View className="flex-row self-end mt-4">
           <Button variant="ghost" onPress={hide}>

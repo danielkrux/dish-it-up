@@ -9,10 +9,10 @@ export const textVariantClasses = {
   title: "font-display text-ds-title",
   heading: "font-display text-ds-heading",
   subheading: "font-display text-ds-subheading",
-  headline: "font-body-bold text-[18px] leading-6",
-  body: "font-body text-base leading-6",
-  caption: "font-body text-sm leading-5",
-  footnote: "font-body text-xs leading-4",
+  headline: "font-body-bold text-ds-headline",
+  body: "font-body text-ds-body",
+  caption: "font-body text-ds-caption",
+  footnote: "font-body text-ds-footnote",
 } as const;
 
 export const textToneClasses = {
