@@ -35,7 +35,13 @@ import { cn } from "~/utils/tailwind";
 
 type PlannerView = "week" | "day";
 
-function MealThumb({ imageUri, size = 46 }: { imageUri?: string; size?: number }) {
+function MealThumb({
+  imageUri,
+  size = 46,
+}: {
+  imageUri?: string;
+  size?: number;
+}) {
   const appTheme = useAppTheme();
   return (
     <View
@@ -96,10 +102,7 @@ function MealPlanner() {
 
   const today = useMemo(() => parseDateKey(), []);
   const weekDates = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
-  const weekRangeLabel = useMemo(
-    () => formatWeekRange(weekDates),
-    [weekDates],
-  );
+  const weekRangeLabel = useMemo(() => formatWeekRange(weekDates), [weekDates]);
 
   const { data: allPlans = [] } = useQuery([MEAL_PLAN_QUERY_KEY], () =>
     fetchMealPlan(),
@@ -149,7 +152,9 @@ function MealPlanner() {
       return;
     }
 
-    router.navigate(`/meal-planner/grocery-list?ids=${weekRecipeIds.join(",")}`);
+    router.navigate(
+      `/meal-planner/grocery-list?ids=${weekRecipeIds.join(",")}`,
+    );
   }
 
   return (
@@ -217,7 +222,7 @@ function MealPlanner() {
                     }}
                     style={{ borderCurve: "continuous" }}
                     className={cn(
-                      "w-[46px] py-1.5 rounded-[13px] items-center justify-center",
+                      "py-1.5 px-3 rounded-xl items-center justify-center",
                       isToday ? "bg-primary" : "bg-transparent",
                     )}
                   >
@@ -294,11 +299,6 @@ function MealPlanner() {
                         onPress={() => handleOpenAdd(date)}
                         className="flex-row items-center gap-2 min-h-[44px]"
                       >
-                        <Icon
-                          name="Plus"
-                          size={17}
-                          color={appTheme.colors.muted}
-                        />
                         <Text variant="body" tone="secondary">
                           Plan a meal
                         </Text>
@@ -373,9 +373,7 @@ function MealPlanner() {
               })}
             </View>
 
-            <Text variant="heading">
-              {format(selectedDate, "EEEE, d MMM")}
-            </Text>
+            <Text variant="heading">{format(selectedDate, "EEEE, d MMM")}</Text>
 
             {selectedDayPlans.length > 0 ? (
               <View className="gap-4">
@@ -511,7 +509,11 @@ function MealPlanner() {
                 <Text variant="subheading" tone="highlight" className="mt-1">
                   What’s for dinner?
                 </Text>
-                <Text variant="caption" tone="secondary" className="text-center">
+                <Text
+                  variant="caption"
+                  tone="secondary"
+                  className="text-center"
+                >
                   Choose a recipe or leave a note.
                 </Text>
               </View>
