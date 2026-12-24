@@ -4,9 +4,10 @@ import { format } from "date-fns";
 import { useState } from "react";
 import { Platform, TextInput, View } from "react-native";
 
-import { FormSheet } from "~/components/FormSheet";
+import Button from "~/components/Button";
 import Icon from "~/components/Icon";
 import { Pressable } from "~/components/Pressable";
+import { Sheet } from "~/components/Sheet";
 import Text from "~/components/Text";
 import { useAppTheme } from "~/hooks/useThemeConfig";
 import { fontFamilies } from "~/theme/typography";
@@ -72,7 +73,7 @@ function LogRecipe({ open, onDismiss, recipeId, onSave }: LogRecipeProps) {
     }
   }
 
-  const { mutate, isLoading } = useMutation({
+  const { mutate, isPending } = useMutation({
     mutationFn: () => {
       if (!recipeId) throw new Error("No recipe selected");
       const validRating =
@@ -91,57 +92,49 @@ function LogRecipe({ open, onDismiss, recipeId, onSave }: LogRecipeProps) {
   });
 
   const today = new Date();
-  const webDateValid =
-    Platform.OS !== "web" || Boolean(parseLocalDate(dateText));
 
   return (
-    <FormSheet
+    <Sheet
       name="log-recipe"
       open={open}
       onDismiss={onDismiss}
       title="Log recipe"
       subtitle={data?.name}
-      submitLabel="Save"
-      submitting={isLoading}
-      submitDisabled={!recipeId || !webDateValid}
-      onSubmit={() => mutate()}
     >
-      <View className="gap-6 pb-2">
-        <View className="gap-2">
-          <View className="flex-row items-center justify-between gap-3 min-h-[48px]">
-            <Text variant="body" weight="bold">
-              Last made on
-            </Text>
-            {Platform.OS === "ios" ? (
-              <DateTimePicker
-                value={date}
-                mode="date"
-                accentColor={appTheme.colors.primary}
-                maximumDate={today}
-                themeVariant={appTheme.colorScheme}
-                onChange={(_event, selectedDate) => {
-                  if (selectedDate) {
-                    setDate(selectedDate);
-                    setDateText(toIsoDate(selectedDate));
-                  }
-                }}
+      <View className="gap-6 pb-1">
+        <View className="flex-row items-center justify-between gap-3">
+          <Text variant="body" weight="bold">
+            Last made on
+          </Text>
+          {Platform.OS === "ios" ? (
+            <DateTimePicker
+              value={date}
+              mode="date"
+              accentColor={appTheme.colors.primary}
+              maximumDate={today}
+              themeVariant={appTheme.colorScheme}
+              onChange={(_event, selectedDate) => {
+                if (selectedDate) {
+                  setDate(selectedDate);
+                  setDateText(toIsoDate(selectedDate));
+                }
+              }}
+            />
+          ) : Platform.OS === "android" ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Last made on ${format(date, "d MMM yyyy")}`}
+              onPress={() => setShowAndroidPicker(true)}
+              className="flex-row items-center gap-2 rounded-xl bg-surface px-4"
+            >
+              <Icon
+                name="CalendarDays"
+                size={17}
+                color={appTheme.colors.muted}
               />
-            ) : Platform.OS === "android" ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Last made on ${format(date, "d MMM yyyy")}`}
-                onPress={() => setShowAndroidPicker(true)}
-                className="flex-row items-center gap-2 rounded-xl bg-surface px-4 min-h-[44px]"
-              >
-                <Icon
-                  name="CalendarDays"
-                  size={17}
-                  color={appTheme.colors.muted}
-                />
-                <Text variant="body">{format(date, "d MMM yyyy")}</Text>
-              </Pressable>
-            ) : null}
-          </View>
+              <Text variant="body">{format(date, "d MMM yyyy")}</Text>
+            </Pressable>
+          ) : null}
 
           {Platform.OS === "android" && showAndroidPicker ? (
             <DateTimePicker
@@ -182,11 +175,12 @@ function LogRecipe({ open, onDismiss, recipeId, onSave }: LogRecipeProps) {
           ) : null}
         </View>
 
-        <View className="gap-2">
+        <View className="gap-2 flex-row items-center justify-between">
           <Text variant="body" weight="bold">
-            Rating · optional
+            Rating ·{"\u00A0"}
+            <Text tone="muted">optional</Text>
           </Text>
-          <View className="flex-row items-center gap-1">
+          <View className="flex-row items-center gap-2">
             {[1, 2, 3, 4, 5].map((score) => {
               const filled = score <= (stars ?? 0);
               return (
@@ -194,12 +188,13 @@ function LogRecipe({ open, onDismiss, recipeId, onSave }: LogRecipeProps) {
                   key={score}
                   haptic="selection"
                   accessibilityRole="button"
+                  hitSlop={10}
                   accessibilityLabel={`${score} star${score === 1 ? "" : "s"}`}
                   accessibilityState={{ selected: stars === score }}
                   onPress={() =>
                     setStars((prev) => (prev === score ? null : score))
                   }
-                  className="w-11 h-11 rounded-full items-center justify-center"
+                  className="rounded-full items-center justify-center"
                 >
                   <Icon
                     name="Star"
@@ -214,8 +209,15 @@ function LogRecipe({ open, onDismiss, recipeId, onSave }: LogRecipeProps) {
             })}
           </View>
         </View>
+        <Button
+          label="Save"
+          variant="primary"
+          fullWidth
+          loading={isPending}
+          onPress={() => mutate()}
+        />
       </View>
-    </FormSheet>
+    </Sheet>
   );
 }
 

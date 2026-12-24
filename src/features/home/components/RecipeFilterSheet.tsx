@@ -43,7 +43,6 @@ export function RecipeFilterSheet({
       open={open}
       onDismiss={onDismiss}
       title="Sort & filter"
-      scrollable
       footer={
         <View className="flex-row gap-3">
           <Button
@@ -112,11 +111,9 @@ export function RecipeFilterSheet({
                 <View className="flex-row items-center gap-3">
                   <Icon
                     name={option.icon}
-                    size={18}
+                    size={24}
                     color={
-                      selected
-                        ? appTheme.colors.accent
-                        : appTheme.colors.muted
+                      selected ? appTheme.colors.accent : appTheme.colors.muted
                     }
                   />
                   <Text

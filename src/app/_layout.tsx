@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Toast from "react-native-toast-message";
 
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import AuthProvider from "~/AuthContext";
 import Logo from "~/assets/logo.svg";
 import Modal from "~/components/Modal";
@@ -22,10 +23,10 @@ import toastConfig from "~/configs/toastConfig";
 import { loadSelectedTheme } from "~/hooks/useSelectedTheme";
 import { useAppTheme, useThemeSync } from "~/hooks/useThemeConfig";
 import { clientPersister } from "~/utils/storage";
+import "../../styles.css";
 import { queryClient, setQueryClientFocus } from "../clients/reactQuery";
 import { useAppState } from "../hooks/useAppState";
 import { useOnlineManager } from "../hooks/useOnlineManager";
-import "../../styles.css";
 
 loadSelectedTheme();
 
@@ -57,34 +58,33 @@ export default function Root() {
   }
 
   return (
-    <GestureHandlerRootView
-      style={{ flex: 1, backgroundColor: appTheme.colors.background }}
-    >
-      <ThemeProvider value={appTheme.navigationTheme}>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={{ persister: clientPersister }}
-        >
-          <PortalProvider>
-            <KeyboardProvider>
-              <AuthProvider>
-                <StatusBar style={appTheme.isDark ? "light" : "dark"} />
-                <Head>
-                  <meta property="expo:handoff" content="true" />
-                  <meta
-                    name="apple-itunes-app"
-                    content="app-id=6474765614"
-                  />
-                  <link rel="manifest" href="/manifest.json" />
-                </Head>
-                <Slot />
-                <Toast config={toastConfig} topOffset={0} />
-                <Modal />
-              </AuthProvider>
-            </KeyboardProvider>
-          </PortalProvider>
-        </PersistQueryClientProvider>
-      </ThemeProvider>
-    </GestureHandlerRootView>
+    <SafeAreaProvider>
+      <GestureHandlerRootView
+        style={{ flex: 1, backgroundColor: appTheme.colors.background }}
+      >
+        <ThemeProvider value={appTheme.navigationTheme}>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={{ persister: clientPersister }}
+          >
+            <PortalProvider>
+              <KeyboardProvider>
+                <AuthProvider>
+                  <StatusBar style={appTheme.isDark ? "light" : "dark"} />
+                  <Head>
+                    <meta property="expo:handoff" content="true" />
+                    <meta name="apple-itunes-app" content="app-id=6474765614" />
+                    <link rel="manifest" href="/manifest.json" />
+                  </Head>
+                  <Slot />
+                  <Toast config={toastConfig} topOffset={0} />
+                  <Modal />
+                </AuthProvider>
+              </KeyboardProvider>
+            </PortalProvider>
+          </PersistQueryClientProvider>
+        </ThemeProvider>
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }

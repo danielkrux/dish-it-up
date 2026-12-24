@@ -1,5 +1,6 @@
 import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
+import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { Platform, ScrollView, View } from "react-native";
@@ -14,12 +15,13 @@ import useCookModeMatches from "~/features/cook-mode/hooks/useCookModeMatches";
 import LogRecipe from "~/features/recipe/components/LogRecipe";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
 import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
-import { isTablet } from "~/theme";
+import { isTablet, useAppTheme } from "~/theme";
 
 function Cook() {
   const params = useLocalSearchParams<{ id: string }>();
   const id = params.id;
   const { data } = useFetchRecipe(id);
+  const appTheme = useAppTheme();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [completedIds, setCompletedIds] = useState<Set<string>>(
@@ -82,11 +84,8 @@ function Cook() {
   }
 
   return (
-    <View className="flex-1 bg-background">
-      <View
-        className="flex-row items-center justify-between px-5 pb-2"
-        style={{ paddingTop: Math.max(insets.top, 12) + 4 }}
-      >
+    <View className="flex-1 bg-background pt-safe">
+      <View className="flex-row items-center justify-between px-5 pb-2">
         <IconButton
           icon="X"
           size="md"
@@ -156,7 +155,7 @@ function Cook() {
           contentContainerStyle={{
             paddingHorizontal: 20,
             paddingTop: 12,
-            paddingBottom: 32,
+            paddingBottom: 120,
           }}
           showsVerticalScrollIndicator={false}
         >
@@ -183,20 +182,28 @@ function Cook() {
         </ScrollView>
       )}
 
-      <View
-        className="flex-row items-center gap-3 border-t border-border bg-background px-5 pt-3"
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+      <LinearGradient
+        colors={[
+          appTheme.isDark ? "transparent" : appTheme.colors.background + "60",
+          appTheme.colors.background,
+        ]}
+        end={{ x: 0.5, y: 0.4 }}
+        className="absolute bottom-0 px-6 w-full pt-10 pb-safe flex-row gap-4"
+        pointerEvents="box-none"
       >
         {currentIndex > 0 ? (
           <IconButton
             icon="ArrowLeft"
             size="lg"
             accessibilityLabel="Previous step"
+            className="border border-border"
             onPress={handlePrevious}
           />
         ) : null}
         <Button
-          label={isLastStep || totalSteps === 0 ? "Finish cooking" : "Next step"}
+          label={
+            isLastStep || totalSteps === 0 ? "Finish cooking" : "Next step"
+          }
           icon={isLastStep || totalSteps === 0 ? "Check" : "ArrowRight"}
           iconPosition={isLastStep || totalSteps === 0 ? "left" : "right"}
           variant="primary"
@@ -204,7 +211,7 @@ function Cook() {
           className="flex-1"
           onPress={handleNext}
         />
-      </View>
+      </LinearGradient>
 
       <LogRecipe
         open={logSheetOpen}

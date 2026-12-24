@@ -144,10 +144,7 @@ export function Sheet({
   ) : undefined;
 
   const footerElement = footer ? (
-    <View
-      className="border-t border-border bg-background px-5 pt-3"
-      style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-    >
+    <View className="border-t border-border bg-background px-5 pt-3">
       {footer}
     </View>
   ) : undefined;

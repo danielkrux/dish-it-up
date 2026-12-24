@@ -1,6 +1,7 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform } from "react-native";
 import Toast from "react-native-toast-message";
 
 import Button from "~/components/Button";
@@ -39,7 +40,7 @@ export default function RecipeDetailPage() {
   }
 
   return (
-    <View className="flex-1 bg-background">
+    <>
       <Stack.Screen
         options={{
           title: "",
@@ -58,16 +59,20 @@ export default function RecipeDetailPage() {
         onAddToMealPlan={handleAddToMealPlan}
         recipeId={id}
       />
-      <View className="flex-1">
-        <RecipeDetail
-          id={id}
-          onOpenLogRecipe={() => setLogSheetOpen(true)}
-          onOpenPlanSheet={() => setPlanSheetOpen(true)}
-        />
-      </View>
-      <View
-        className="border-t border-border bg-background px-5 pt-3"
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+      <RecipeDetail
+        id={id}
+        onOpenLogRecipe={() => setLogSheetOpen(true)}
+        onOpenPlanSheet={() => setPlanSheetOpen(true)}
+      />
+      <LinearGradient
+        colors={[
+          appTheme.isDark ? "transparent" : appTheme.colors.background + "60",
+          appTheme.colors.background,
+        ]}
+        end={{ x: 0.5, y: 0.4 }}
+        className="absolute bottom-0 px-6 w-full pt-10"
+        style={{ paddingBottom: Math.max(insets.bottom + 12, 16) }}
+        pointerEvents="box-none"
       >
         <Button
           label="Start cooking"
@@ -76,7 +81,7 @@ export default function RecipeDetailPage() {
           fullWidth
           onPress={() => router.push(`/recipes/${id}/cook`)}
         />
-      </View>
+      </LinearGradient>
       <LogRecipe
         open={logSheetOpen}
         onDismiss={() => setLogSheetOpen(false)}
@@ -88,6 +93,6 @@ export default function RecipeDetailPage() {
         recipeId={id}
         recipeName={data?.name}
       />
-    </View>
+    </>
   );
 }

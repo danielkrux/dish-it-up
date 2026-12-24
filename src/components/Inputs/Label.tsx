@@ -1,5 +1,3 @@
-import React from "react";
-
 import { cn } from "~/utils/tailwind";
 import Text from "../Text";
 
@@ -14,7 +12,7 @@ function Label({ children, className, ...props }: LabelProps) {
       weight="bold"
       tone="primary"
       {...props}
-      className={cn("text-[15px] leading-[20px] mb-1.5 ml-0.5", className)}
+      className={cn("text-sm ml-0.5", className)}
     >
       {children}
     </Text>

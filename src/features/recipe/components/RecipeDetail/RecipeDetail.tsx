@@ -120,14 +120,21 @@ export default function RecipeDetail({
                 {data.description}
               </Text>
             ) : null}
-            <Meta recipe={data} onPressRating={onOpenLogRecipe} className="mb-3" />
+            <Meta
+              recipe={data}
+              onPressRating={onOpenLogRecipe}
+              className="mb-3"
+            />
             {categoryNames.length ? (
               <Text variant="caption" tone="secondary" className="mb-4">
                 {categoryNames.join(" · ")}
               </Text>
             ) : null}
           </ScrollView>
-          <ScrollView contentContainerClassName="pt-4 pb-8" className="flex-[0.8]">
+          <ScrollView
+            contentContainerClassName="pt-4 pb-8"
+            className="flex-[0.8]"
+          >
             <Ingredients recipe={data} />
           </ScrollView>
           <ScrollView contentContainerClassName="pt-4 pb-8" className="flex-1">
@@ -144,7 +151,7 @@ export default function RecipeDetail({
       onLayout={onLayout}
       contentInsetAdjustmentBehavior="automatic"
       className={cn("flex-1 bg-background px-5", isLoading && "opacity-0")}
-      contentContainerStyle={{ paddingTop: 12, paddingBottom: 32 }}
+      contentContainerClassName="pt-4 pb-20"
     >
       {header}
       {hero}

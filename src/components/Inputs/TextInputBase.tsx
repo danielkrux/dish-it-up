@@ -18,6 +18,7 @@ export type InputBaseProps = Omit<RNTextInputProps, "value"> & {
   value?: string | null;
   label?: string;
   error?: string;
+  labelRight?: React.ReactNode;
 };
 
 const InputBase = forwardRef<RNTextInput, InputBaseProps>(
@@ -30,18 +31,22 @@ const InputBase = forwardRef<RNTextInput, InputBaseProps>(
       onBlur,
       label,
       error,
+      labelRight,
       ...props
     },
     ref,
   ) => {
     const appTheme = useAppTheme();
     const innerRef = useRef(null);
-    // biome-ignore lint/style/noNonNullAssertion: imperative handle exposes inner TextInput ref
+
     useImperativeHandle(ref, () => innerRef.current!);
 
     return (
       <View className={cn("self-stretch", containerClassName)}>
-        {label ? <Label>{label}</Label> : null}
+        <View className="flex-row justify-between items-center mb-1.5">
+          {label ? <Label>{label}</Label> : null}
+          {labelRight}
+        </View>
         <View
           style={{ borderCurve: "continuous" }}
           className={cn(

@@ -8,7 +8,6 @@ import IconButton from "~/components/IconButton";
 import InputBase from "~/components/Inputs/TextInputBase";
 import { Pressable } from "~/components/Pressable";
 import Text from "~/components/Text";
-import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 import { useAppTheme } from "~/hooks/useThemeConfig";
 import { isValidUrl } from "~/utils/url";
 import { getAppleAIAvailability } from "../../../../../../modules/dish-ai";
@@ -16,7 +15,6 @@ import { getAppleAIAvailability } from "../../../../../../modules/dish-ai";
 export default function Add() {
   const router = useRouter();
   const appTheme = useAppTheme();
-  const insets = useSafeAreaInsets();
   const [error, setError] = useState<string>();
   const [url, setUrl] = useState("");
   const aiAvailability = getAppleAIAvailability();
@@ -24,7 +22,9 @@ export default function Add() {
   function handleImportRecipe() {
     const trimmed = url.trim();
     if (!isValidUrl(trimmed)) {
-      setError("Enter a full website address starting with https:// or http://.");
+      setError(
+        "Enter a full website address starting with https:// or http://.",
+      );
       return;
     }
 
@@ -33,10 +33,7 @@ export default function Add() {
   }
 
   return (
-    <View
-      className="bg-background px-5 pt-6 gap-4"
-      style={{ paddingBottom: Math.max(insets.bottom, 28) }}
-    >
+    <View className="bg-background px-5 pt-6 gap-4">
       <View className="flex-row items-center justify-between gap-3">
         <Text variant="heading">Add a recipe</Text>
         <IconButton
@@ -50,6 +47,20 @@ export default function Add() {
       <View className="gap-3">
         <InputBase
           label="From a website"
+          labelRight={
+            aiAvailability === "available" ? (
+              <View className="flex-row items-center gap-1.5">
+                <Icon
+                  name="Sparkles"
+                  size={14}
+                  color={appTheme.colors.accent}
+                />
+                <Text variant="caption" tone="accent">
+                  Apple Intelligence ready
+                </Text>
+              </View>
+            ) : null
+          }
           placeholder="https://…"
           autoCapitalize="none"
           autoCorrect={false}
@@ -63,20 +74,12 @@ export default function Add() {
           }}
           value={url}
           error={error}
+          containerClassName="mb-2"
         />
-
-        {aiAvailability === "available" ? (
-          <View className="flex-row items-center gap-1.5">
-            <Icon name="Sparkles" size={14} color={appTheme.colors.accent} />
-            <Text variant="caption" tone="accent">
-              Apple Intelligence ready
-            </Text>
-          </View>
-        ) : null}
 
         <Button
           label="Import recipe"
-          icon="Sparkles"
+          icon="Download"
           variant="primary"
           fullWidth
           onPress={handleImportRecipe}

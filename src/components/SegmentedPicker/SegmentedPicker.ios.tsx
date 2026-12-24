@@ -3,9 +3,11 @@ import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { Image, Picker } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel as accessibilityLabelModifier,
+  background,
   disabled as disabledModifier,
   environment,
   pickerStyle,
+  shapes,
   tag,
 } from "@expo/ui/swift-ui/modifiers";
 
@@ -45,6 +47,7 @@ export function SegmentedPicker<T extends string>({
 
   const modifiers = [
     pickerStyle("segmented"),
+    background(appTheme.colors.surface, shapes.capsule()),
     environment("colorScheme", appTheme.colorScheme),
     ...(disabled ? [disabledModifier()] : []),
     ...(accessibilityLabel

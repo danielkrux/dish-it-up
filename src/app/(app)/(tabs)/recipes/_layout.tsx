@@ -48,7 +48,6 @@ export default function HomeTabLayout() {
                 Platform.OS === "ios"
                   ? undefined
                   : { backgroundColor: appTheme.colors.background },
-              contentStyle: { backgroundColor: appTheme.colors.background },
             }}
           />
           <Stack.Screen
@@ -59,7 +58,6 @@ export default function HomeTabLayout() {
               sheetAllowedDetents: "fitToContents",
               sheetGrabberVisible: true,
               headerShadowVisible: false,
-              contentStyle: { backgroundColor: appTheme.colors.background },
             }}
           />
           <Stack.Screen
@@ -73,22 +71,15 @@ export default function HomeTabLayout() {
                 color: appTheme.colors.foreground,
               },
               headerStyle: { backgroundColor: appTheme.colors.background },
-              contentStyle: { backgroundColor: appTheme.colors.background },
             }}
           />
           <Stack.Screen
             name="add/[url]"
             options={{
               headerShown: false,
-              contentStyle: { backgroundColor: appTheme.colors.background },
             }}
           />
-          <Stack.Screen
-            name="[id]/edit"
-            options={{
-              contentStyle: { backgroundColor: appTheme.colors.background },
-            }}
-          />
+          <Stack.Screen name="[id]/edit" options={{}} />
           <Stack.Screen
             name="[id]/cook"
             options={{

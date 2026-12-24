@@ -143,6 +143,7 @@ export default function Home() {
     filters.sortOptions,
     hasSheetFilters,
   ]);
+
   const totalMatches = (featured ? 1 : 0) + remaining.length;
   const sectionTitle = isLoading
     ? undefined

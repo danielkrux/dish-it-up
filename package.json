@@ -8,6 +8,7 @@
     "ios": "bunx expo run:ios",
     "web": "bunx expo start --web",
     "eas-build:preview": "bunx eas build --platform all --profile preview",
+    "eas-build:preview:local": "bunx eas build --platform ios --profile preview --local",
     "eas-build:android:preview": "bunx eas build --platform android --profile preview",
     "eas-build:ios:preview": "bunx eas build --platform ios --profile preview",
     "eas-build:ios:prod": "bunx eas build --platform ios --profile production",
