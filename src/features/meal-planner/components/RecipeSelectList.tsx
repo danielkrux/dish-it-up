@@ -11,7 +11,6 @@ import {
 
 import Button from "~/components/Button";
 import Icon from "~/components/Icon";
-import IconButton from "~/components/IconButton";
 import { Pressable } from "~/components/Pressable";
 import { SegmentedPicker } from "~/components/SegmentedPicker";
 import Text from "~/components/Text";
@@ -23,7 +22,6 @@ import { useFilteredRecipes } from "~/features/home/hooks/useFilteredRecipes";
 import { useRecipeFilters } from "~/features/home/hooks/useRecipeFilters";
 import { getCategories } from "~/features/recipe/recipe.service";
 import type { Recipe } from "~/features/recipe/recipe.types";
-import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 import { useAppTheme } from "~/hooks/useThemeConfig";
 import { fontFamilies } from "~/theme/typography";
 import { cn } from "~/utils/tailwind";
@@ -57,7 +55,6 @@ function RecipeSelectList({
   onSaveNote,
   onClose,
 }: RecipeSelectListProps) {
-  const insets = useSafeAreaInsets();
   const appTheme = useAppTheme();
   const [mode, setMode] = useState<PickerMode>(
     replaceMode ? "recipe" : initialMode,
@@ -76,11 +73,18 @@ function RecipeSelectList({
       select: (data) =>
         data
           .filter((category) => category.numberOfRecipes > 0)
-          .map((category) => ({ id: String(category.id), name: category.name })),
+          .map((category) => ({
+            id: String(category.id),
+            name: category.name,
+          })),
     },
   );
 
-  const { recipes = [], allRecipes, isLoading } = useFilteredRecipes({
+  const {
+    recipes = [],
+    allRecipes,
+    isLoading,
+  } = useFilteredRecipes({
     query: filters.query,
     categoryId: filters.categoryId,
     quickOnly: filters.quickOnly,
@@ -162,23 +166,13 @@ function RecipeSelectList({
       <View className="px-5 pt-5 pb-3 gap-4">
         <View className="flex-row items-start justify-between gap-3">
           <View className="flex-1">
-            <Text variant="heading">
-              {format(date, "EEEE, d MMM")}
-            </Text>
+            <Text variant="heading">{format(date, "EEEE, d MMM")}</Text>
             <Text variant="caption" tone="secondary">
               {replaceMode
                 ? "Choose a replacement recipe"
                 : "Plan a recipe or leave a note"}
             </Text>
           </View>
-          {onClose ? (
-            <IconButton
-              icon="X"
-              size="sm"
-              accessibilityLabel="Close"
-              onPress={onClose}
-            />
-          ) : null}
         </View>
 
         {!replaceMode && onSaveNote ? (
@@ -257,9 +251,7 @@ function RecipeSelectList({
             !isLoading ? (
               <View className="items-center py-10 px-4 gap-3">
                 <Text variant="subheading" className="text-center">
-                  {allRecipes?.length
-                    ? "No recipes match"
-                    : "No recipes yet"}
+                  {allRecipes?.length ? "No recipes match" : "No recipes yet"}
                 </Text>
                 <Text variant="body" tone="secondary" className="text-center">
                   {allRecipes?.length
@@ -280,10 +272,7 @@ function RecipeSelectList({
         />
       )}
 
-      <View
-        className="border-t border-border bg-background px-5 pt-3"
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-      >
+      <View className="border-t border-border bg-background px-5 pt-3 pb-safe">
         {mode === "note" ? (
           <Button
             label="Save note"

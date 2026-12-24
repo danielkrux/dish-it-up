@@ -39,6 +39,7 @@ function MealPlannerLayout() {
         options={{
           presentation: "modal",
           headerShown: false,
+          title: "",
           contentStyle: { backgroundColor: appTheme.colors.background },
           animation: Platform.select({
             android: "fade_from_bottom",

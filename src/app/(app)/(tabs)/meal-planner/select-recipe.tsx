@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 
 import RecipeSelectList, {
@@ -21,8 +21,7 @@ function SelectRecipe() {
   const date = parseDateKey(params.date);
   const isoDate = toDateKey(date);
   const replaceId = params.replaceId;
-  const initialMode: PickerMode =
-    params.mode === "note" ? "note" : "recipe";
+  const initialMode: PickerMode = params.mode === "note" ? "note" : "recipe";
 
   const [selectedRecipes, setSelectedRecipes] = useState<string[]>([]);
 
@@ -40,9 +39,7 @@ function SelectRecipe() {
 
   function handleRecipeSelect(recipe: Recipe) {
     if (replaceId) {
-      setSelectedRecipes((prev) =>
-        prev[0] === recipe.id ? [] : [recipe.id],
-      );
+      setSelectedRecipes((prev) => (prev[0] === recipe.id ? [] : [recipe.id]));
       return;
     }
 
@@ -80,17 +77,22 @@ function SelectRecipe() {
   }
 
   return (
-    <RecipeSelectList
-      date={date}
-      initialMode={initialMode}
-      replaceMode={Boolean(replaceId)}
-      onSave={handleSave}
-      onSaveNote={handleSaveNote}
-      onClose={() => router.dismiss()}
-      isLoading={createMutation.isLoading || updateMutation.isLoading}
-      selectedRecipes={selectedRecipes}
-      onRecipeSelect={handleRecipeSelect}
-    />
+    <>
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button icon="xmark" onPress={() => router.dismiss()} />
+      </Stack.Toolbar>
+      <RecipeSelectList
+        date={date}
+        initialMode={initialMode}
+        replaceMode={Boolean(replaceId)}
+        onSave={handleSave}
+        onSaveNote={handleSaveNote}
+        onClose={() => router.dismiss()}
+        isLoading={createMutation.isLoading || updateMutation.isLoading}
+        selectedRecipes={selectedRecipes}
+        onRecipeSelect={handleRecipeSelect}
+      />
+    </>
   );
 }
 
