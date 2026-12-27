@@ -8,6 +8,11 @@ export {
   type ThemePalette,
 } from "./colors";
 export {
+  getHeaderOptions,
+  type HeaderVariant,
+  type StackScreenOptions,
+} from "./navigation";
+export {
   fontFamilies,
   textToneClasses,
   textVariantClasses,

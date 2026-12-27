@@ -1,6 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Platform } from "react-native";
 import Toast from "react-native-toast-message";
 
 import FloatingButton from "~/components/FloatingButton";
@@ -10,6 +9,7 @@ import RecipeDetailMenu from "~/features/recipe/components/RecipeDetail/Menu";
 import RecipeDetail from "~/features/recipe/components/RecipeDetail/RecipeDetail";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
 import { useAppTheme } from "~/hooks/useThemeConfig";
+import { getHeaderOptions } from "~/theme";
 
 export default function RecipeDetailPage() {
   const params = useLocalSearchParams<{ id: string }>();
@@ -39,16 +39,10 @@ export default function RecipeDetailPage() {
   return (
     <>
       <Stack.Screen
-        options={{
+        options={getHeaderOptions(appTheme, {
+          variant: "transparent",
           title: "",
-          headerShadowVisible: false,
-          headerTransparent: Platform.OS === "ios",
-          headerStyle:
-            Platform.OS === "ios"
-              ? undefined
-              : { backgroundColor: appTheme.colors.background },
-          contentStyle: { backgroundColor: appTheme.colors.background },
-        }}
+        })}
       />
       <RecipeDetailMenu
         onShowLogRecipe={() => setLogSheetOpen(true)}

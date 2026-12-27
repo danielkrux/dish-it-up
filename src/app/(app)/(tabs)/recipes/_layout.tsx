@@ -1,6 +1,6 @@
 import { Stack, router, useGlobalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 
 import IconButton from "~/components/IconButton";
 import Text from "~/components/Text";
@@ -11,7 +11,7 @@ import RecipeDetailMenu from "~/features/recipe/components/RecipeDetail/Menu";
 import RecipeDetail from "~/features/recipe/components/RecipeDetail/RecipeDetail";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
 import { useAppTheme } from "~/hooks/useThemeConfig";
-import theme, { isTablet, isWeb } from "~/theme";
+import { getHeaderOptions, isTablet, isWeb } from "~/theme";
 
 export default function HomeTabLayout() {
   const [logSheetOpen, setLogSheetOpen] = useState(false);
@@ -22,47 +22,16 @@ export default function HomeTabLayout() {
   const recipeId = params.recipe;
   const { data } = useFetchRecipe(recipeId);
 
-  const settingsScreenOptions = {
-    headerTransparent: false,
-    headerShadowVisible: false,
-    headerStyle: { backgroundColor: appTheme.colors.background },
-    headerTintColor: appTheme.colors.foreground,
-    headerTitleStyle: {
-      fontFamily: "Fraunces-Bold",
-      fontSize: theme.fontSize.xl,
-      color: appTheme.colors.foreground,
-    },
-    contentStyle: { backgroundColor: appTheme.colors.background },
-  };
-
   return (
     <View className="flex-1 flex-row bg-background">
       <View className="flex-1 max-w-xl md:border-r md:border-r-border">
-        <Stack
-          screenOptions={{
-            ...settingsScreenOptions,
-            headerShadowVisible: false,
-            headerTintColor: appTheme.colors.foreground,
-            contentStyle: { backgroundColor: appTheme.colors.background },
-          }}
-        >
+        <Stack screenOptions={getHeaderOptions(appTheme)}>
           <Stack.Screen
             name="index"
-            options={{
-              headerShadowVisible: false,
-              headerTransparent: Platform.OS === "ios",
-              headerTitle: "Recipes",
+            options={getHeaderOptions(appTheme, {
+              variant: "tab",
               title: "Recipes",
-              headerTitleStyle: {
-                fontFamily: "Fraunces-Bold",
-                fontSize: theme.fontSize.xxl,
-                color: appTheme.colors.foreground,
-              },
-              headerStyle:
-                Platform.OS === "ios"
-                  ? undefined
-                  : { backgroundColor: appTheme.colors.background },
-            }}
+            })}
           />
           <Stack.Screen
             name="add/index"
@@ -76,16 +45,7 @@ export default function HomeTabLayout() {
           />
           <Stack.Screen
             name="add/custom"
-            options={{
-              headerTitle: "Custom recipe",
-              headerShadowVisible: false,
-              headerTitleStyle: {
-                fontFamily: "Fraunces-Bold",
-                fontSize: theme.fontSize.xl,
-                color: appTheme.colors.foreground,
-              },
-              headerStyle: { backgroundColor: appTheme.colors.background },
-            }}
+            options={{ title: "Custom recipe" }}
           />
           <Stack.Screen
             name="add/[url]"
@@ -94,22 +54,24 @@ export default function HomeTabLayout() {
               headerShown: false,
             }}
           />
-          <Stack.Screen name="[id]/edit" options={{}} />
           <Stack.Screen
             name="[id]/cook"
             options={{
-              headerShadowVisible: false,
-              headerTitle: "",
-              headerTransparent: true,
+              headerShown: false,
               presentation: "fullScreenModal",
             }}
           />
           <Stack.Screen
+            name="[id]/edit"
+            options={getHeaderOptions(appTheme, {
+              variant: "transparent",
+              title: "Edit recipe",
+            })}
+          />
+          <Stack.Screen
             name="[id]/select-groceries"
             options={{
-              headerShadowVisible: false,
-              headerTitle: "",
-              headerTransparent: true,
+              headerShown: false,
               presentation: "modal",
             }}
           />

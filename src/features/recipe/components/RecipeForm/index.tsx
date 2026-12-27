@@ -105,8 +105,7 @@ function RecipeForm({ className, sourceHost }: RecipeFormProps) {
       <KeyboardAwareScrollView
         className={className}
         keyboardShouldPersistTaps="handled"
-        contentContainerClassName="pb-safe-offset-32 px-4 pt-3"
-        showsVerticalScrollIndicator={false}
+        contentContainerClassName="pb-safe-offset-8 px-4 pt-3"
       >
         {sourceHost ? (
           <View className="flex-row items-center gap-1.5 mb-4">

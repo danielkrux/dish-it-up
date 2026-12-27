@@ -65,11 +65,6 @@ export default function EditRecipe() {
 
   return (
     <FormProvider {...form}>
-      <Stack.Screen
-        options={{
-          title: "Edit recipe",
-        }}
-      />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button onPress={router.back}>
           <Stack.Toolbar.Icon sf="chevron.left" />
@@ -81,44 +76,52 @@ export default function EditRecipe() {
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
 
-      <View className="flex-1 bg-background">
-        <View className="flex-1 flex-row">
-          <RecipeForm className="flex-1 max-w-4xl" />
-          {isTablet ? (
-            <RecipeDetail
-              id={id}
-              formData={{
-                name: currentValues?.name,
-                description: currentValues?.description,
-                instructions: currentValues?.instructions?.map(
-                  (i) => i?.value ?? "",
-                ),
-                yieldText: currentValues?.yieldText,
-                totalTimeText: currentValues?.totalTimeText,
-                images: currentValues?.images?.filter((img): img is string =>
-                  Boolean(img),
-                ),
-                ingredients: parseIngredients(
-                  currentValues?.ingredients
-                    ?.filter(
-                      (
-                        i,
-                      ): i is { name: string; id?: string; position: number } =>
-                        Boolean(i),
-                    )
-                    .map((i) => ({ ...i, name: i.name ?? "" })),
-                ),
-              }}
-            />
-          ) : null}
+      {isTablet ? (
+        <View className="flex-1 bg-background">
+          <View className="flex-1 flex-row">
+            <RecipeForm className="flex-1 max-w-4xl" />
+            {isTablet ? (
+              <RecipeDetail
+                id={id}
+                formData={{
+                  name: currentValues?.name,
+                  description: currentValues?.description,
+                  instructions: currentValues?.instructions?.map(
+                    (i) => i?.value ?? "",
+                  ),
+                  yieldText: currentValues?.yieldText,
+                  totalTimeText: currentValues?.totalTimeText,
+                  images: currentValues?.images?.filter((img): img is string =>
+                    Boolean(img),
+                  ),
+                  ingredients: parseIngredients(
+                    currentValues?.ingredients
+                      ?.filter(
+                        (
+                          i,
+                        ): i is {
+                          name: string;
+                          id?: string;
+                          position: number;
+                        } => Boolean(i),
+                      )
+                      .map((i) => ({ ...i, name: i.name ?? "" })),
+                  ),
+                }}
+              />
+            ) : null}
+          </View>
         </View>
-        <FloatingButton
-          label="Save recipe"
-          icon="Check"
-          loading={isLoading}
-          onPress={handleSave}
-        />
-      </View>
+      ) : (
+        <RecipeForm className="flex-1 max-w-4xl" />
+      )}
+
+      <FloatingButton
+        label="Save recipe"
+        icon="Check"
+        loading={isLoading}
+        onPress={handleSave}
+      />
     </FormProvider>
   );
 }
