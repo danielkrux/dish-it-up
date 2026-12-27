@@ -1,6 +1,6 @@
 {
   "short_name": "Dish It Up",
-  "name": "Disht It Up",
+  "name": "Dish It Up",
   "icons": [
     {
       "src": "favicon.ico",
@@ -25,5 +25,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#ffffff"
+  "background_color": "#F6EBD5",
+  "theme_color": "#38704B"
 }

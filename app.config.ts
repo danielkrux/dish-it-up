@@ -15,7 +15,8 @@ export default (): ExpoConfig => ({
   android: {
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
-      backgroundColor: "#68A691",
+      monochromeImage: "./assets/adaptive-icon-monochrome.png",
+      backgroundColor: "#38704B",
     },
     package: "com.danielkrux.dishitup",
     softwareKeyboardLayoutMode: "resize",
@@ -44,6 +45,11 @@ export default (): ExpoConfig => ({
     buildNumber: "12",
     supportsTablet: true,
     bundleIdentifier: "com.danielkrux.dishitup",
+    icon: {
+      light: "./assets/icon.png",
+      dark: "./assets/icon-dark.png",
+      tinted: "./assets/icon-tinted.png",
+    },
     associatedDomains: [
       `applinks:${URL}`,
       `activitycontinuation:${URL}`,
@@ -74,9 +80,12 @@ export default (): ExpoConfig => ({
       {
         image: "./assets/splash.png",
         resizeMode: "contain",
-        backgroundColor: "#68A691",
-        imageWidth: 200,
-        enableFullScreenImage_legacy: true,
+        backgroundColor: "#F6EBD5",
+        imageWidth: 220,
+        dark: {
+          image: "./assets/splash-dark.png",
+          backgroundColor: "#211F1D",
+        },
       },
     ],
     "expo-status-bar",

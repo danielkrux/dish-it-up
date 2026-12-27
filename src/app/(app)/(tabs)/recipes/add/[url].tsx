@@ -103,7 +103,9 @@ function ImportReviewContent({
     }
     form.setValue("categories", [
       ...current,
-      category.id ? { id: category.id, name: category.name } : { name: category.name },
+      category.id
+        ? { id: category.id, name: category.name }
+        : { name: category.name },
     ]);
   }
 
@@ -154,24 +156,20 @@ function ImportReviewContent({
   return (
     <FormProvider {...form}>
       <View className="flex-1 bg-background">
-        <View
-          className="flex-row items-center justify-between px-5 pb-3 border-b border-border"
-          style={{ paddingTop: Math.max(insets.top, 12) + 4 }}
-        >
+        <View className="flex-row items-center justify-between px-5 pb-3 border-b border-border pt-4">
           <IconButton
             icon="ArrowLeft"
-            size="sm"
+            size="md"
             accessibilityLabel={editing ? "Back to review" : "Back"}
             onPress={() => (editing ? setEditing(false) : onBack())}
           />
-          <Text variant="headline">
+          <Text variant="heading">
             {editing ? "Edit import" : "Review import"}
           </Text>
           <Button
             label={editing ? "Preview" : "Edit"}
-            size="sm"
+            size="md"
             variant="ghost"
-            fullWidth={false}
             onPress={() => setEditing((prev) => !prev)}
           />
         </View>
@@ -243,11 +241,7 @@ function ImportReviewContent({
                   onPress={() => setCategorySheetOpen(true)}
                   className="flex-row items-center gap-1 rounded-full border border-dashed border-accent px-3.5 min-h-[37px]"
                 >
-                  <Icon
-                    name="Plus"
-                    size={15}
-                    color={appTheme.colors.accent}
-                  />
+                  <Icon name="Plus" size={15} color={appTheme.colors.accent} />
                   <Text variant="caption" weight="bold" tone="accent">
                     New category
                   </Text>
@@ -260,10 +254,7 @@ function ImportReviewContent({
           </ScrollView>
         )}
 
-        <View
-          className="border-t border-border bg-background px-5 pt-3"
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-        >
+        <View className="border-t border-border bg-background px-5 pt-3 pb-safe">
           <Button
             testID="add-recipe"
             label="Add recipe"

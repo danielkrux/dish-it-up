@@ -76,6 +76,7 @@ export default function HomeTabLayout() {
           <Stack.Screen
             name="add/[url]"
             options={{
+              presentation: "modal",
               headerShown: false,
             }}
           />
