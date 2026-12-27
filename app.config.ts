@@ -7,7 +7,7 @@ const URL = `${DOMAIN}.app`;
 export default (): ExpoConfig => ({
   name: "Dish It Up",
   slug: "dish-it-up",
-  version: "1.4.0",
+  version: "2.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
