@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
+
 import { CATEGORIES_QUERY_KEY } from "~/features/app/app.constants";
 import { DEFAULT_FILTER } from "~/features/home/home.constants";
-import { HomeSearchParams } from "~/features/home/types";
+import type { HomeSearchParams } from "~/features/home/types";
 import { getCategories } from "~/features/recipe/recipe.service";
 
 function useFilterRecipes() {
@@ -25,7 +26,7 @@ function useFilterRecipes() {
 
   function onFilter(selected: { label: string; value: string }) {
     if (selected.value === DEFAULT_FILTER) {
-      return router.setParams({ c: DEFAULT_FILTER });
+      return router.setParams({ c: undefined });
     }
 
     router.setParams({ c: selected.value });

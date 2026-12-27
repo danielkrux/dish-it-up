@@ -9,8 +9,8 @@ import Icon, { type IconName } from "~/components/Icon";
 import { init } from "~/features/app/app.utils";
 import Header from "~/features/home/components/Header.web";
 import { useAppState } from "~/hooks/useAppState";
-import { useThemeConfig } from "~/hooks/useThemeConfig";
-import { colors, isDesktop, isWeb } from "~/theme";
+import { useAppTheme } from "~/hooks/useThemeConfig";
+import { isDesktop, isWeb } from "~/theme";
 import { cn } from "~/utils/tailwind";
 
 const links: {
@@ -43,7 +43,7 @@ const links: {
 ];
 
 function Home() {
-  const theme = useThemeConfig();
+  const appTheme = useAppTheme();
   const path = usePathname();
   const { isUpdateAvailable, isUpdatePending } = Updates.useUpdates();
 
@@ -129,8 +129,16 @@ function Home() {
 
   return (
     <NativeTabs
-      backgroundColor={theme.colors.background}
-      iconColor={colors.primary[400]}
+      backgroundColor={appTheme.colors.background}
+      tintColor={appTheme.colors.primary}
+      iconColor={{
+        default: appTheme.colors.muted,
+        selected: appTheme.colors.primary,
+      }}
+      labelStyle={{
+        default: { color: appTheme.colors.muted },
+        selected: { color: appTheme.colors.primary },
+      }}
     >
       <NativeTabs.Trigger name="recipes">
         <NativeTabs.Trigger.Icon

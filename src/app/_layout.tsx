@@ -1,14 +1,9 @@
 import "react-native-get-random-values";
 import "react-native-url-polyfill/auto";
 
-import { JosefinSans_700Bold, useFonts } from "@expo-google-fonts/josefin-sans";
-import {
-  NotoSans_500Medium,
-  NotoSans_700Bold,
-} from "@expo-google-fonts/noto-sans";
-import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { PortalProvider } from "@gorhom/portal";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { useFonts } from "expo-font";
 import { GlassContainer, GlassView } from "expo-glass-effect";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -20,17 +15,20 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import Toast from "react-native-toast-message";
 
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import AuthProvider from "~/AuthContext";
 import Logo from "~/assets/logo.svg";
 import Modal from "~/components/Modal";
 import toastConfig from "~/configs/toastConfig";
-import { useThemeConfig } from "~/hooks/useThemeConfig";
-import { isWeb } from "~/theme";
+import { loadSelectedTheme } from "~/hooks/useSelectedTheme";
+import { useAppTheme, useThemeSync } from "~/hooks/useThemeConfig";
 import { clientPersister } from "~/utils/storage";
+import "../../styles.css";
 import { queryClient, setQueryClientFocus } from "../clients/reactQuery";
 import { useAppState } from "../hooks/useAppState";
 import { useOnlineManager } from "../hooks/useOnlineManager";
-import "../../styles.css";
+
+loadSelectedTheme();
 
 cssInterop(Image, { className: "style" });
 cssInterop(Logo, {
@@ -41,58 +39,52 @@ cssInterop(GlassView, { className: "style" });
 cssInterop(GlassContainer, { className: "style" });
 
 export default function Root() {
-  const theme = useThemeConfig();
+  useThemeSync();
+  const appTheme = useAppTheme();
   useOnlineManager();
 
   useAppState(async (state) => {
     setQueryClientFocus(state);
   });
 
-  const [loaded] = useFonts({
-    Heading: JosefinSans_700Bold,
-    Body: NotoSans_500Medium,
-    BodyBold: NotoSans_700Bold,
+  const [loaded, fontError] = useFonts({
+    "Fraunces-Bold": require("../../assets/fonts/Fraunces-Bold.ttf"),
+    "DMSans-Regular": require("../../assets/fonts/DMSans-Regular.ttf"),
+    "DMSans-Bold": require("../../assets/fonts/DMSans-Bold.ttf"),
   });
 
-  if (!loaded) {
+  if (!loaded && !fontError) {
     return null;
   }
 
-  if (isWeb) {
-    document
-      ?.querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", "#123456");
-  }
-
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={theme}>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={{ persister: clientPersister }}
-        >
-          <PortalProvider>
-            <KeyboardProvider>
-              <BottomSheetModalProvider>
+    <SafeAreaProvider>
+      <GestureHandlerRootView
+        style={{ flex: 1, backgroundColor: appTheme.colors.background }}
+      >
+        <ThemeProvider value={appTheme.navigationTheme}>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={{ persister: clientPersister }}
+          >
+            <PortalProvider>
+              <KeyboardProvider>
                 <AuthProvider>
-                  <StatusBar style="auto" />
+                  <StatusBar style={appTheme.isDark ? "light" : "dark"} />
                   <Head>
                     <meta property="expo:handoff" content="true" />
-                    <meta
-                      name="apple-itunes-app"
-                      content="app-id=6474765614"
-                    />
+                    <meta name="apple-itunes-app" content="app-id=6474765614" />
                     <link rel="manifest" href="/manifest.json" />
                   </Head>
                   <Slot />
                   <Toast config={toastConfig} topOffset={0} />
                   <Modal />
                 </AuthProvider>
-              </BottomSheetModalProvider>
-            </KeyboardProvider>
-          </PortalProvider>
-        </PersistQueryClientProvider>
-      </ThemeProvider>
-    </GestureHandlerRootView>
+              </KeyboardProvider>
+            </PortalProvider>
+          </PersistQueryClientProvider>
+        </ThemeProvider>
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }

@@ -1,13 +1,11 @@
-import { BottomSheetFlatList } from "@gorhom/bottom-sheet";
-import React, { useCallback, useMemo, useState } from "react";
-import { FlatList, type ListRenderItemInfo, View } from "react-native";
-import type { SharedValue } from "react-native-reanimated";
+import { useMemo } from "react";
+import { View } from "react-native";
 
-import BottomSheet from "~/components/BottomSheet";
-import Check from "~/components/Check";
+import Icon from "~/components/Icon";
+import { Pressable } from "~/components/Pressable";
 import Text from "~/components/Text";
 import type { Ingredient } from "~/features/recipe/recipe.types";
-import { isTablet, SCREEN_HEIGHT } from "~/theme";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import { cn } from "~/utils/tailwind";
 import {
   type CookIngredient,
@@ -16,39 +14,108 @@ import {
 
 export function getMatchedIngredients(
   instruction: string,
-  ingredients: CookIngredient[] | undefined
+  ingredients: CookIngredient[] | undefined,
 ) {
   if (!ingredients) return [];
   const { ingredientIds } = matchStepIngredientsDeterministic(
     instruction,
-    ingredients
+    ingredients,
   );
   const idSet = new Set(ingredientIds);
   return ingredients.filter((ingredient) => idSet.has(ingredient.id));
 }
 
-export type IngredientsSheetProps = {
-  position: SharedValue<number>;
+export type IngredientsListProps = {
   currentInstruction: string;
   ingredients?: Ingredient[];
   matchedIngredientIds?: string[];
+  completedIds: ReadonlySet<string>;
+  onToggleIngredient: (id: string) => void;
+  expanded: boolean;
+  onToggleExpanded: () => void;
+  showToggle?: boolean;
   className?: string;
 };
 
-function keyExtractor(item: Ingredient) {
-  return item.id;
+function IngredientCheckRow({
+  ingredient,
+  checked,
+  highlighted,
+  bordered,
+  onToggle,
+}: {
+  ingredient: Ingredient;
+  checked: boolean;
+  highlighted: boolean;
+  bordered: boolean;
+  onToggle: () => void;
+}) {
+  const appTheme = useAppTheme();
+  const label = [ingredient.amount, ingredient.unit, ingredient.name]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <Pressable
+      haptic="selection"
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked }}
+      onPress={onToggle}
+      className={cn(
+        "min-h-[49px] py-2 flex-row items-center gap-3",
+        bordered && "border-t border-border",
+      )}
+    >
+      <View
+        className={cn(
+          "w-[22px] h-[22px] rounded-full items-center justify-center border-[1.5px]",
+          highlighted
+            ? checked
+              ? "bg-highlight-foreground border-highlight-foreground"
+              : "bg-transparent border-highlight-foreground"
+            : checked
+              ? "bg-accent border-accent"
+              : "bg-transparent border-muted",
+        )}
+      >
+        {checked ? (
+          <Icon
+            name="Check"
+            size={14}
+            strokeWidth={2.5}
+            color={
+              highlighted
+                ? appTheme.colors.highlightSurface
+                : appTheme.colors.background
+            }
+          />
+        ) : null}
+      </View>
+      <Text
+        variant="body"
+        weight={highlighted && !checked ? "bold" : "regular"}
+        tone={checked ? "muted" : "primary"}
+        className={cn("flex-1", checked && "line-through")}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
 }
 
 function IngredientsList({
-  position,
   currentInstruction,
-  ingredients,
+  ingredients = [],
   matchedIngredientIds,
+  completedIds,
+  onToggleIngredient,
+  expanded,
+  onToggleExpanded,
+  showToggle = true,
   className,
-}: IngredientsSheetProps) {
-  const [completeIngredientIds, setCompleteIngredientIds] = useState<string[]>(
-    []
-  );
+}: IngredientsListProps) {
+  const appTheme = useAppTheme();
 
   const matchedIdSet = useMemo(() => {
     if (matchedIngredientIds !== undefined) {
@@ -56,99 +123,95 @@ function IngredientsList({
     }
     const { ingredientIds } = matchStepIngredientsDeterministic(
       currentInstruction,
-      ingredients
+      ingredients,
     );
     return new Set(ingredientIds);
   }, [currentInstruction, ingredients, matchedIngredientIds]);
 
-  const snapPoints = useMemo(
-    () => [SCREEN_HEIGHT * 0.35, SCREEN_HEIGHT * 0.85],
-    []
-  );
-
-  const toggleIngredient = useCallback((id: string) => {
-    setCompleteIngredientIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
-  }, []);
-
-  const sortedIngredients = useMemo(() => {
-    if (!ingredients) return [];
-    const matched = ingredients.filter((item) => matchedIdSet.has(item.id));
-    const unmatched = ingredients.filter((item) => !matchedIdSet.has(item.id));
-    return [...matched, ...unmatched];
+  const { matched, unmatched } = useMemo(() => {
+    const matchedItems: Ingredient[] = [];
+    const unmatchedItems: Ingredient[] = [];
+    for (const item of ingredients) {
+      if (matchedIdSet.has(item.id)) {
+        matchedItems.push(item);
+      } else {
+        unmatchedItems.push(item);
+      }
+    }
+    return { matched: matchedItems, unmatched: unmatchedItems };
   }, [ingredients, matchedIdSet]);
 
-  const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<Ingredient>) => {
-      const isComplete = completeIngredientIds.includes(item.id);
-      const isMatched = matchedIdSet.has(item.id);
+  if (!ingredients.length) return null;
 
-      return (
-        <View className="flex-row justify-between items-center mx-4 mb-4 gap-4">
-          <Check
-            onPress={() => toggleIngredient(item.id)}
-            selected={isComplete}
-          />
-          <Text
-            className={cn(
-              "font-body text-lg flex-1 text-gray-700 dark:text-gray-200",
-              {
-                "font-body-bold text-gray-950 dark:text-white": isMatched,
-                "line-through text-gray-300 dark:text-gray-600": isComplete,
-              }
-            )}
-          >
-            {[item.amount, item.unit, item.name].filter(Boolean).join(" ")}
-          </Text>
-        </View>
-      );
-    },
-    [completeIngredientIds, matchedIdSet, toggleIngredient]
-  );
-
-  const header = (
-    <Text className="font-display text-2xl mx-4 mt-3 mb-4">
-      All Ingredients
-    </Text>
-  );
-
-  if (isTablet) {
-    return (
-      <View
-        className={cn("bg-gray-100 dark:bg-gray-900 flex-1", className)}
-      >
-        {header}
-        <FlatList
-          data={sortedIngredients}
-          keyExtractor={keyExtractor}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 100 }}
-        />
-      </View>
-    );
-  }
+  const shouldShowOthers = expanded || matched.length === 0;
 
   return (
-    <BottomSheet
-      index={0}
-      snapPoints={snapPoints}
-      enableDynamicSizing={false}
-      handleClassName="bg-gray-100 dark:bg-gray-900 rounded-t-2xl"
-      handleIndicatorClassName="bg-gray-200 dark:bg-gray-600"
-      backgroundClassName="bg-gray-100 dark:bg-gray-900 rounded-t-2xl"
-      animatedPosition={position}
-    >
-      <View className="bg-gray-100 dark:bg-gray-900 flex-1">
-        {header}
-        <BottomSheetFlatList
-          data={sortedIngredients}
-          keyExtractor={keyExtractor}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 100 }}
-        />
-      </View>
-    </BottomSheet>
+    <View className={className}>
+      {matched.length > 0 ? (
+        <View
+          style={{ borderCurve: "continuous" }}
+          className="rounded-[19px] bg-highlight-surface px-4 pt-4 pb-2"
+        >
+          <Text variant="subheading" tone="highlight" className="mb-1">
+            This step
+          </Text>
+          {matched.map((item) => (
+            <IngredientCheckRow
+              key={item.id}
+              ingredient={item}
+              checked={completedIds.has(item.id)}
+              highlighted
+              bordered={false}
+              onToggle={() => onToggleIngredient(item.id)}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {matched.length > 0 && unmatched.length > 0 && showToggle ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          onPress={onToggleExpanded}
+          className="min-h-[48px] flex-row items-center justify-between mt-3"
+        >
+          <Text variant="body" weight="bold" tone="secondary">
+            All ingredients ({ingredients.length})
+          </Text>
+          <View
+            style={{
+              transform: [{ rotate: expanded ? "90deg" : "0deg" }],
+            }}
+          >
+            <Icon
+              name="ChevronRight"
+              size={18}
+              color={appTheme.colors.muted}
+            />
+          </View>
+        </Pressable>
+      ) : null}
+
+      {shouldShowOthers && unmatched.length > 0 ? (
+        <View className={cn(matched.length === 0 ? "mt-0" : "mt-1")}>
+          {matched.length === 0 ? (
+            <Text variant="subheading" className="mb-2">
+              All ingredients
+            </Text>
+          ) : null}
+          {unmatched.map((item, index) => (
+            <IngredientCheckRow
+              key={item.id}
+              ingredient={item}
+              checked={completedIds.has(item.id)}
+              highlighted={false}
+              bordered={matched.length > 0 || index > 0}
+              onToggle={() => onToggleIngredient(item.id)}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }
 

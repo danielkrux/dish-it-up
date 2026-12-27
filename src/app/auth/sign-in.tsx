@@ -68,7 +68,7 @@ function SignIn() {
         }}
         className="self-end -mb-6 z-10"
       >
-        <Text className="text-xs text-gray-400 underline">
+        <Text variant="caption" tone="secondary" className="underline">
           Forgot Password?
         </Text>
       </Link>

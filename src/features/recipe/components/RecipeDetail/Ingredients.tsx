@@ -1,15 +1,23 @@
 import { View, type ViewProps } from "react-native";
+
 import Text from "~/components/Text";
 import type { RecipeUpdate } from "../../recipe.types";
 
 function Ingredients({
   recipe,
+  className,
   ...props
 }: { recipe?: RecipeUpdate } & ViewProps) {
+  const ingredients = recipe?.ingredients ?? [];
+  if (!ingredients.length) return null;
+
   return (
-    <View className={props.className}>
-      <View className="gap-1">
-        {recipe?.ingredients?.map((ingredient, i) => {
+    <View className={className} {...props}>
+      <Text variant="heading" className="mb-3">
+        Ingredients
+      </Text>
+      <View className="gap-2.5">
+        {ingredients.map((ingredient, i) => {
           const quantity = [ingredient.amount, ingredient.unit]
             .filter(Boolean)
             .join(" ");
@@ -17,13 +25,16 @@ function Ingredients({
           return (
             <View
               key={`${ingredient.name}-${i}`}
-              className="flex-row items-center gap-1"
+              className="flex-row items-start gap-3"
             >
-              <Text>
+              <View className="w-1.5 h-1.5 rounded-full bg-accent mt-[9px]" />
+              <Text variant="body" className="flex-1">
                 {quantity ? (
-                  <Text className="font-body-bold text-base">{quantity} </Text>
+                  <Text variant="body" weight="bold">
+                    {quantity}{" "}
+                  </Text>
                 ) : null}
-                <Text>{ingredient.name}</Text>
+                {ingredient.name}
               </Text>
             </View>
           );

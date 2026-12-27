@@ -1,118 +1,141 @@
-import type { BottomSheetModal as _BottomSheetModal } from "@gorhom/bottom-sheet";
 import { format } from "date-fns";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
-import BottomSheetModal from "~/components/BottomSheetModal";
+import { useState } from "react";
+import { TextInput, View } from "react-native";
+
 import Button from "~/components/Button";
-import { Dialog, DialogContent } from "~/components/Dialog/Dialog";
-import ControlledInput from "~/components/Inputs/ControlledInputs";
+import { FormSheet } from "~/components/FormSheet";
 import Text from "~/components/Text";
-import { isWeb } from "~/theme";
+import { useAppTheme } from "~/hooks/useThemeConfig";
+import { fontFamilies } from "~/theme/typography";
 import { useCreateMealPlan } from "../hooks/useCreateMealPlan";
+import useDeleteMealPlan from "../hooks/useDeleteMealPlan";
 import useUpdateMealPlan from "../hooks/useUpdateMealPlan";
 import type { MealPlan } from "../mealPlanner.types";
+import { toDateKey } from "../mealPlanner.utils";
 
-export type MealPlanAddNoteProps = {
+export type MealPlanNoteModalProps = {
+  open: boolean;
+  date: Date;
   initialMealPlan?: MealPlan;
   onDismiss: () => void;
 };
 
-function MealPlanNoteModal(props: MealPlanAddNoteProps) {
-  const ref = useRef<_BottomSheetModal>(null);
-  const { watch, control, reset, setValue } = useForm<{ note: string }>();
-  const params = useLocalSearchParams<{ date: string; note: string }>();
+export function MealPlanNoteModal({
+  open,
+  date,
+  initialMealPlan,
+  onDismiss,
+}: MealPlanNoteModalProps) {
+  const appTheme = useAppTheme();
+  const [note, setNote] = useState("");
+  const [prevSessionKey, setPrevSessionKey] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (params.date && params.note === "true") {
-      ref.current?.present();
+  const sessionKey = open
+    ? `${initialMealPlan?.id ?? "new"}|${initialMealPlan?.note ?? ""}`
+    : null;
+
+  if (sessionKey !== prevSessionKey) {
+    setPrevSessionKey(sessionKey);
+    if (open) {
+      setNote(initialMealPlan?.note ?? "");
     }
-  }, [params.date, params.note]);
-
-  useEffect(() => {
-    setValue("note", props.initialMealPlan?.note ?? "");
-  }, [props.initialMealPlan, setValue]);
+  }
 
   const createMutation = useCreateMealPlan({
     onCompleted: () => {
-      reset();
-      ref.current?.dismiss();
+      setNote("");
+      onDismiss();
     },
   });
 
   const updateMutation = useUpdateMealPlan({
     onSuccess: () => {
-      reset();
-      ref.current?.dismiss();
+      setNote("");
+      onDismiss();
     },
   });
 
-  const parsedDate = params.date ? new Date(params.date) : null;
-  const isoDate =
-    parsedDate && !Number.isNaN(parsedDate.getTime())
-      ? format(parsedDate, "yyyy-MM-dd")
-      : params.date;
-  const formattedDate =
-    parsedDate && !Number.isNaN(parsedDate.getTime())
-      ? format(parsedDate, "EEEE")
-      : "";
+  const deleteMutation = useDeleteMealPlan({
+    onSettled: () => {
+      onDismiss();
+    },
+  });
+
+  const trimmed = note.trim();
+  const isoDate = toDateKey(date);
+  const isBusy =
+    createMutation.isLoading ||
+    updateMutation.isLoading ||
+    deleteMutation.isLoading;
 
   function handleSave() {
-    if (props.initialMealPlan) {
+    if (!trimmed) return;
+    if (initialMealPlan) {
       updateMutation.mutate({
-        id: props.initialMealPlan.id,
-        note: watch("note"),
+        id: initialMealPlan.id,
+        note: trimmed,
         date: isoDate,
       });
-    } else if (isoDate) {
-      createMutation.mutate([{ date: isoDate, note: watch("note") }]);
+    } else {
+      createMutation.mutate([{ date: isoDate, note: trimmed }]);
     }
   }
 
-  function handleDismiss() {
-    router.navigate("/meal-planner");
-    props.onDismiss?.();
-  }
-
-  const Body = ({ bottomSheet }: { bottomSheet?: boolean }) => (
-    <>
-      <Text size="xl" type="bodyBold" className="mb-4">
-        Add a note for {formattedDate}
-      </Text>
-      <ControlledInput
-        numberOfLines={6}
-        placeholder="Note..."
-        className="h-44"
-        containerClassName="mb-4"
-        multiline
-        bottomSheet={bottomSheet}
-        name="note"
-        control={control}
-      />
-      <Button
-        loading={createMutation.isLoading || updateMutation.isLoading}
-        onPress={handleSave}
-        size="large"
-      >
-        Save
-      </Button>
-    </>
-  );
-
-  if (isWeb) {
-    return (
-      <Dialog open={Boolean(params.date) && params.note === "true"}>
-        <DialogContent onClose={handleDismiss}>
-          <Body />
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
   return (
-    <BottomSheetModal snapPoints={[310]} onDismiss={handleDismiss} ref={ref}>
-      <Body bottomSheet />
-    </BottomSheetModal>
+    <FormSheet
+      name="meal-plan-note"
+      open={open}
+      onDismiss={onDismiss}
+      title={format(date, "EEEE, d MMM")}
+      subtitle={initialMealPlan ? "Edit meal note" : "Add a meal note"}
+      submitLabel="Save note"
+      submitting={isBusy}
+      submitDisabled={!trimmed}
+      onSubmit={handleSave}
+    >
+      <View className="gap-3 pb-2">
+        <TextInput
+          accessibilityLabel="Meal note"
+          placeholder="Dinner out, leftovers…"
+          placeholderTextColor={appTheme.colors.muted}
+          selectionColor={appTheme.colors.primary}
+          cursorColor={appTheme.colors.primary}
+          maxLength={100}
+          value={note}
+          onChangeText={setNote}
+          autoFocus
+          multiline
+          numberOfLines={3}
+          style={{
+            minHeight: 96,
+            borderRadius: 15,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            backgroundColor: appTheme.colors.surface,
+            color: appTheme.colors.foreground,
+            fontFamily: fontFamilies.body,
+            fontSize: 16,
+            borderWidth: 1,
+            borderColor: appTheme.colors.border,
+            textAlignVertical: "top",
+          }}
+        />
+        <Text variant="footnote" tone="secondary">
+          {note.length}/100
+        </Text>
+        {initialMealPlan ? (
+          <Button
+            label="Remove from plan"
+            variant="ghost"
+            icon="Trash2"
+            fullWidth={false}
+            disabled={isBusy}
+            onPress={() => deleteMutation.mutate(initialMealPlan.id)}
+            className="self-start mt-1"
+          />
+        ) : null}
+      </View>
+    </FormSheet>
   );
 }
 

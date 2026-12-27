@@ -1,26 +1,26 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useState } from "react";
+import { useState } from "react";
 
 import { Dialog, DialogContent } from "~/components/Dialog/Dialog";
 import { MEAL_PLAN_QUERY_KEY } from "~/features/app/app.constants";
 import type { Recipe } from "~/features/recipe/recipe.types";
 import { createMealPlan } from "../mealPlanner.service";
+import { parseDateKey, toDateKey } from "../mealPlanner.utils";
 import RecipeSelectList from "./RecipeSelectList";
 
 export default function RecipeSelectDialog() {
-  const params = useLocalSearchParams<{ date: string; note: string }>();
-  const date = params.date ? new Date(params.date) : undefined;
+  const params = useLocalSearchParams<{ date?: string; note?: string }>();
+  const date = params.date ? parseDateKey(params.date) : undefined;
   const [selectedRecipes, setSelectedRecipes] = useState<string[]>([]);
   const queryClient = useQueryClient();
 
-  const mutation = useMutation({
-    mutationFn: () =>
+  const createMutation = useMutation({
+    mutationFn: (items: { recipeId?: string; note?: string }[]) =>
       createMealPlan(
-        selectedRecipes.map((id) => ({
-          recipeId: id,
-          date: date ? format(date, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
+        items.map((item) => ({
+          ...item,
+          date: toDateKey(date ?? new Date()),
         })),
       ),
     onSettled: () => {
@@ -30,7 +30,13 @@ export default function RecipeSelectDialog() {
   });
 
   function handleSave() {
-    mutation.mutate();
+    createMutation.mutate(
+      selectedRecipes.map((id) => ({ recipeId: id })),
+    );
+  }
+
+  function handleSaveNote(note: string) {
+    createMutation.mutate([{ note }]);
   }
 
   function handleRecipeSelect(recipe: Recipe) {
@@ -53,13 +59,15 @@ export default function RecipeSelectDialog() {
     <Dialog open={Boolean(params.date) && params.note === "false"}>
       <DialogContent
         onClose={handleClose}
-        className="max-h-screen-3/4 overflow-scroll max-w-screen-md"
+        className="max-h-screen-3/4 overflow-hidden max-w-screen-md p-0 bg-background"
       >
         <RecipeSelectList
           onRecipeSelect={handleRecipeSelect}
           date={date}
-          isLoading={mutation.isLoading}
+          isLoading={createMutation.isLoading}
           onSave={handleSave}
+          onSaveNote={handleSaveNote}
+          onClose={handleClose}
           selectedRecipes={selectedRecipes}
         />
       </DialogContent>

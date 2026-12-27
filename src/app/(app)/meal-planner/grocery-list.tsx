@@ -1,124 +1,148 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { View } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
+import { useState } from "react";
+import { ScrollView, View } from "react-native";
 
-import FloatingButton from "~/components/FloatingButton";
-import ListButton from "~/components/ListButton";
+import Button from "~/components/Button";
+import Icon from "~/components/Icon";
+import IconButton from "~/components/IconButton";
+import { Pressable } from "~/components/Pressable";
 import Text from "~/components/Text";
+import {
+  formatGroceryLabel,
+  mergeIngredientsForGroceries,
+} from "~/features/grocery-list/groceryList.utils";
 import useCreateGroceryListItem from "~/features/grocery-list/hooks/useCreateGroceryListItem";
 import useFetchRecipes from "~/features/recipe/hooks/useFetchRecipes";
-import type { Ingredient } from "~/features/recipe/recipe.types";
+import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
+import { useAppTheme } from "~/hooks/useThemeConfig";
+import { cn } from "~/utils/tailwind";
 
 function GroceryList() {
   const router = useRouter();
+  const appTheme = useAppTheme();
+  const insets = useSafeAreaInsets();
   const { ids } = useLocalSearchParams<{ ids: string }>();
   const idsArray = ids
     ?.split(",")
     .map((id) => id.trim())
     .filter(Boolean);
-  const { data } = useFetchRecipes(idsArray);
+  const { data: recipes = [] } = useFetchRecipes(idsArray);
 
-  const [selected, setSelected] = useState<Ingredient[]>([]);
+  const [deselectedIds, setDeselectedIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
-  useEffect(() => {
-    const allIngredients = data?.flatMap((recipe) => recipe.ingredients ?? []);
-    setSelected(allIngredients ?? []);
-  }, [data]);
+  const allIngredients = recipes.flatMap((recipe) => recipe.ingredients ?? []);
+  const selectedIngredients = allIngredients.filter(
+    (item) => !deselectedIds.has(item.id),
+  );
+  const selectedCount = selectedIngredients.length;
 
-  const { mutate } = useCreateGroceryListItem({
+  const { mutate, isLoading } = useCreateGroceryListItem({
     onSuccess: () => router.back(),
   });
 
-  function handleIngredientPress(ingredient: Ingredient) {
-    if (selected.find((item) => item.id === ingredient.id)) {
-      return setSelected((prev) =>
-        prev.filter((item) => item.id !== ingredient.id)
-      );
-    }
-    return setSelected((prev) => [...prev, ingredient]);
-  }
-
-  function mergeSelectedIngredients() {
-    const mergedIngredients = selected.reduce<Ingredient[]>(
-      (acc, ingredient) => {
-        const existingIngredient = acc.find(
-          (i) => i.name === ingredient.name && i.unit === ingredient.unit
-        );
-
-        if (!existingIngredient) {
-          acc.push(ingredient);
-          return acc;
-        }
-
-        return acc.map((i) => {
-          const exists =
-            i.name === ingredient.name && i.unit === ingredient.unit;
-
-          if (!exists) return i;
-
-          const newAmount =
-            Number(existingIngredient.amount) + Number(ingredient.amount);
-
-          return { ...i, amount: newAmount.toString() };
-        });
-      },
-      []
-    );
-
-    return mergedIngredients;
+  function toggleIngredient(ingredientId: string) {
+    setDeselectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(ingredientId)) {
+        next.delete(ingredientId);
+      } else {
+        next.add(ingredientId);
+      }
+      return next;
+    });
   }
 
   function handleSave() {
-    const mergedIngredients = mergeSelectedIngredients();
-    mutate(mergedIngredients);
+    mutate(mergeIngredientsForGroceries(selectedIngredients));
   }
 
   return (
-    <View className="flex-1 py-6">
-      <ScrollView
-        className="px-4"
-        contentContainerStyle={{ paddingBottom: 75 }}
-      >
-        <Text className="mb-2 text-3xl" type="header">
-          Add to groceries
-        </Text>
-        {data?.map((recipe) => (
-          <View className="mb-6" key={recipe.id}>
-            <View className="flex-1 flex-row items-start">
-              <Text
-                className="mb-4 text-bold text-lg text-gray-400"
-                type="bodyBold"
-                size="m"
-              >
-                {recipe.name}
-              </Text>
-            </View>
-            {recipe.ingredients?.map((ingredient) => {
-              const name = ingredient.name ?? "";
-              const parsedAmount = ingredient.amount;
-              const amount = parsedAmount ? parsedAmount : "";
-              const unit = ingredient.unit ?? "";
+    <View className="flex-1 bg-background">
+      <View className="flex-row items-start justify-between gap-3 px-5 pt-6 pb-3">
+        <View className="flex-1 gap-0.5">
+          <Text variant="heading">Add to groceries</Text>
+          <Text variant="caption" tone="secondary">
+            {recipes.length} planned recipe{recipes.length === 1 ? "" : "s"}
+          </Text>
+        </View>
+        <IconButton
+          icon="X"
+          size="sm"
+          accessibilityLabel="Close"
+          onPress={() => router.back()}
+        />
+      </View>
 
-              const label = `${amount} ${unit} ${name}`.trim();
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {recipes.map((recipe) => (
+          <View className="mb-6" key={recipe.id}>
+            <Text variant="subheading" className="mb-2">
+              {recipe.name}
+            </Text>
+            {recipe.ingredients?.map((ingredient) => {
+              const checked = !deselectedIds.has(ingredient.id);
+              const label = formatGroceryLabel(ingredient);
 
               return (
-                <ListButton
+                <Pressable
                   key={ingredient.id}
-                  selectable
-                  selected={selected?.includes(ingredient)}
-                  onPress={() => handleIngredientPress(ingredient)}
-                  label={label}
-                  className="dark:bg-gray-950"
-                />
+                  haptic="selection"
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={label}
+                  accessibilityState={{ checked }}
+                  onPress={() => toggleIngredient(ingredient.id)}
+                  className="flex-row items-center gap-3 min-h-[50px] py-3 border-b border-border"
+                >
+                  <View
+                    className={cn(
+                      "w-[22px] h-[22px] rounded-full items-center justify-center border-[1.5px]",
+                      checked
+                        ? "bg-primary border-primary"
+                        : "bg-transparent border-muted",
+                    )}
+                  >
+                    {checked ? (
+                      <Icon
+                        name="Check"
+                        size={14}
+                        strokeWidth={2.5}
+                        color={appTheme.colors.onPrimary}
+                      />
+                    ) : null}
+                  </View>
+                  <Text
+                    variant="body"
+                    tone={checked ? "primary" : "secondary"}
+                    className="flex-1"
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
               );
             })}
           </View>
         ))}
       </ScrollView>
-      <FloatingButton useSafeArea onPress={handleSave}>
-        Save
-      </FloatingButton>
+
+      <View
+        className="border-t border-border bg-background px-5 pt-3"
+        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+      >
+        <Button
+          label={`Add selected (${selectedCount})`}
+          variant="primary"
+          fullWidth
+          loading={isLoading}
+          disabled={selectedCount === 0 || isLoading}
+          onPress={handleSave}
+        />
+      </View>
     </View>
   );
 }

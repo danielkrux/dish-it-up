@@ -1,53 +1,94 @@
-import { useState } from "react";
-import { Pressable, type PressableProps } from "react-native";
-import Icon, { type IconName } from "./Icon";
+import { type PressableProps as RNPressableProps } from "react-native";
+
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import { cn } from "~/utils/tailwind";
+import Icon, { type IconName } from "./Icon";
+import { Pressable } from "./Pressable";
+
+export type IconButtonSize = "sm" | "md" | "lg" | "small" | "medium" | "large";
+export type IconButtonVariant = "surface" | "primary" | "secondary" | "filled" | "ghost";
 
 export type IconButtonProps = {
   icon: IconName;
-  size?: "small" | "medium" | "large";
+  size?: IconButtonSize;
   ghost?: boolean;
-  variant?: "primary" | "secondary";
+  variant?: IconButtonVariant;
   iconClassName?: string;
-} & PressableProps;
+  iconColor?: string;
+  className?: string;
+} & RNPressableProps;
+
+const iconSizeMap: Record<IconButtonSize, number> = {
+  sm: 16,
+  small: 14,
+  md: 20,
+  medium: 18,
+  lg: 22,
+  large: 22,
+};
+
+const containerSizeClasses: Record<IconButtonSize, string> = {
+  sm: "w-9 h-9",
+  small: "w-8 h-8",
+  md: "w-11 h-11",
+  medium: "w-10 h-10",
+  lg: "w-12 h-12",
+  large: "w-11 h-11",
+};
 
 function IconButton({
   icon,
-  size = "small",
-  style,
+  size = "md",
   ghost,
-  variant = "primary",
+  variant = "surface",
   iconClassName,
+  iconColor,
+  className,
+  hitSlop,
   ...props
 }: IconButtonProps) {
-  const [isPressed, setIsPressed] = useState(false);
+  const appTheme = useAppTheme();
+  const effectiveVariant = ghost ? "ghost" : variant;
+  const resolvedIconSize = iconSizeMap[size];
 
-  const sizeMap = {
-    small: 12,
-    medium: 16,
-    large: 20,
-  };
+  const isSmall = size === "sm" || size === "small";
+  const resolvedHitSlop = hitSlop ?? (isSmall ? 6 : undefined);
+
+  const bgClass =
+    effectiveVariant === "ghost"
+      ? "bg-transparent"
+      : effectiveVariant === "filled"
+        ? "bg-primary"
+        : effectiveVariant === "secondary"
+          ? "bg-primary/15"
+          : "bg-surface";
+
+  const defaultIconColor =
+    effectiveVariant === "filled"
+      ? appTheme.colors.onPrimary
+      : effectiveVariant === "secondary"
+        ? appTheme.colors.accent
+        : appTheme.colors.foreground;
 
   return (
     <Pressable
-      role="button"
-      onPressIn={() => setIsPressed(true)}
-      onPressOut={() => setIsPressed(false)}
-      hitSlop={5}
+      accessibilityRole="button"
+      hitSlop={resolvedHitSlop}
+      pressedOpacity={0.75}
       {...props}
       className={cn(
-        "p-3 rounded-full items-center justify-center bg-gray-100 dark:bg-gray-900",
-        {
-          "bg-transparent": ghost,
-          "bg-acapulco-300/30": variant === "secondary",
-          "opacity-80": isPressed,
-          "p-1.5": size === "small",
-          "p-2": size === "medium",
-        },
-        props.className
+        "rounded-full items-center justify-center",
+        containerSizeClasses[size],
+        bgClass,
+        className,
       )}
     >
-      <Icon className={iconClassName} name={icon} size={sizeMap[size]} />
+      <Icon
+        name={icon}
+        size={resolvedIconSize}
+        color={iconClassName ? iconColor : (iconColor ?? defaultIconColor)}
+        className={iconClassName}
+      />
     </Pressable>
   );
 }

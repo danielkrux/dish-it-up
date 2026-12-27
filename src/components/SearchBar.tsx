@@ -1,6 +1,6 @@
+import type React from "react";
 import { useState } from "react";
 import {
-  Pressable,
   type StyleProp,
   TextInput,
   View,
@@ -8,13 +8,16 @@ import {
 } from "react-native";
 
 import Icon from "~/components/Icon";
-import { useThemeConfig } from "~/hooks/useThemeConfig";
-import { colors } from "~/theme";
+import { Pressable } from "~/components/Pressable";
+import { useAppTheme } from "~/hooks/useThemeConfig";
+import { fontFamilies } from "~/theme/typography";
+import { cn } from "~/utils/tailwind";
 
 export type SearchBarProps = {
   placeholder: string;
   value: string;
   onChangeText: (value: string) => void;
+  rightAction?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   className?: string;
 };
@@ -23,44 +26,36 @@ export function SearchBar({
   placeholder,
   value,
   onChangeText,
+  rightAction,
   style,
   className,
 }: SearchBarProps) {
-  const theme = useThemeConfig();
+  const appTheme = useAppTheme();
   const [focused, setFocused] = useState(false);
 
   return (
     <View
-      className={className}
+      className={cn(
+        "flex-row items-center rounded-2xl bg-surface min-h-[48px] pl-3.5 pr-1.5 gap-2.5",
+        className,
+      )}
       style={[
         {
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 8,
-          paddingLeft: 12,
-          paddingRight: value ? 0 : 12,
-          backgroundColor: theme.dark ? colors.gray[900] : colors.white,
-          borderRadius: 15,
-          borderWidth: 1,
-          borderColor: theme.dark ? colors.gray[800] : colors.gray[200],
-          outlineColor: theme.colors.primary,
-          outlineWidth: focused ? 2 : 0,
+          borderCurve: "continuous",
+          borderWidth: 1.5,
+          borderColor: focused ? appTheme.colors.primary : "transparent",
         },
         style,
       ]}
     >
-      <Icon
-        name="Search"
-        size={20}
-        className="text-gray-900 dark:text-gray-100"
-      />
+      <Icon name="Search" size={20} color={appTheme.colors.muted} />
       <TextInput
         accessibilityRole="search"
         accessibilityLabel={placeholder}
         placeholder={placeholder}
-        placeholderTextColor={colors.gray[500]}
-        selectionColor={theme.colors.primary}
-        cursorColor={theme.colors.primary}
+        placeholderTextColor={appTheme.colors.muted}
+        selectionColor={appTheme.colors.primary}
+        cursorColor={appTheme.colors.primary}
         value={value}
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
@@ -71,31 +66,27 @@ export function SearchBar({
         style={{
           flex: 1,
           minHeight: 44,
-          padding: 0,
+          paddingVertical: 0,
           fontSize: 16,
-          fontFamily: "Body",
-          color: theme.colors.text,
+          fontFamily: fontFamilies.body,
+          color: appTheme.colors.foreground,
         }}
       />
-      {value.length > 0 && (
+      {value.length > 0 ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Clear search"
           onPress={() => onChangeText("")}
-          style={{
-            width: 44,
-            height: 44,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+          className="w-10 h-10 items-center justify-center rounded-full"
         >
-          <Icon
-            name="CircleX"
-            size={18}
-            className="text-gray-500 dark:text-gray-400"
-          />
+          <Icon name="X" size={18} color={appTheme.colors.muted} />
         </Pressable>
-      )}
+      ) : null}
+      {rightAction ? (
+        <View className="flex-row items-center pl-1 border-l border-border">
+          {rightAction}
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -1,3 +1,37 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --color-background: 246 235 213;
+    --color-surface: 235 221 194;
+    --color-foreground: 48 37 28;
+    --color-muted: 101 88 64;
+    --color-border: 214 197 166;
+    --color-primary: 56 112 75;
+    --color-on-primary: 255 255 255;
+    --color-accent: 50 100 67;
+    --color-highlight: 255 234 171;
+    --color-highlight-surface: 255 244 213;
+    --color-highlight-foreground: 112 71 18;
+    --color-danger: 181 36 32;
+    --color-on-danger: 255 255 255;
+  }
+
+  .dark:root {
+    --color-background: 33 31 29;
+    --color-surface: 52 48 45;
+    --color-foreground: 255 247 233;
+    --color-muted: 201 191 180;
+    --color-border: 73 67 62;
+    --color-primary: 175 191 117;
+    --color-on-primary: 34 40 15;
+    --color-accent: 194 206 142;
+    --color-highlight: 116 83 31;
+    --color-highlight-surface: 57 47 33;
+    --color-highlight-foreground: 255 226 155;
+    --color-danger: 255 146 132;
+    --color-on-danger: 54 16 8;
+  }
+}

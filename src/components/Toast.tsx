@@ -26,15 +26,17 @@ function Toast({
       <View className="absolute left-6">{renderLeadingIcon?.()}</View>
       <View className="flex-1 ml-10">
         <Text
+          variant="body"
+          weight="bold"
           numberOfLines={1}
-          className={cn("text-base font-body-bold", {
+          className={cn({
             "text-center": !text2,
           })}
         >
           {text1}
         </Text>
         {text2 ? (
-          <Text numberOfLines={2} className="text-xs font-body text-gray-700">
+          <Text variant="caption" tone="secondary" numberOfLines={2}>
             {text2}
           </Text>
         ) : null}

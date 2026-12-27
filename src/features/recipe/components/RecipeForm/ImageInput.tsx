@@ -5,7 +5,6 @@ import { View } from "react-native";
 import IconButton from "~/components/IconButton";
 import Label from "~/components/Inputs/Label";
 import ScrollView from "~/components/ScrollView";
-import Text from "~/components/Text";
 import { isTruthy } from "~/utils/typescript";
 
 export type ImageInputProps = {
@@ -25,35 +24,39 @@ function ImageInput({ initialImages = [], onChange }: ImageInputProps) {
     onChange(next);
   }
 
+  if (!images.length) {
+    return null;
+  }
+
   return (
-    <View className="mb-4">
-      <Label className="mt-1 mb-1">Images</Label>
-      {images.length ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName="pl-2 gap-4 pt-2 items-end"
-        >
-          {images.map((uri, index) => (
-            <View key={`${uri}-${index}`}>
-              <Image
-                className={index === 0 ? "w-32 h-32 rounded" : "w-24 h-24 rounded"}
-                source={uri}
-              />
-              <IconButton
-                icon="Minus"
-                onPress={() => removeImage(index)}
-                className="absolute bg-acapulco-200 top-[-7.5px] left-[-7.5px]"
-              />
-            </View>
-          ))}
-        </ScrollView>
-      ) : (
-        <Text className="text-xs text-gray-400 dark:text-gray-500">
-          Imported recipe images appear here. Custom photo uploads will return
-          in a future update.
-        </Text>
-      )}
+    <View className="mb-5">
+      <Label className="mb-2">Photos</Label>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerClassName="gap-3 pt-1 items-end"
+      >
+        {images.map((uri, index) => (
+          <View key={`${uri}-${index}`} className="relative">
+            <Image
+              style={{ borderCurve: "continuous" }}
+              className={
+                index === 0
+                  ? "w-36 h-28 rounded-2xl bg-surface"
+                  : "w-24 h-24 rounded-2xl bg-surface"
+              }
+              source={uri}
+            />
+            <IconButton
+              icon="X"
+              size="small"
+              accessibilityLabel={`Remove photo ${index + 1}`}
+              onPress={() => removeImage(index)}
+              className="absolute top-1.5 right-1.5 bg-background/90"
+            />
+          </View>
+        ))}
+      </ScrollView>
     </View>
   );
 }

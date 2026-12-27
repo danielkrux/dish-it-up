@@ -1,14 +1,10 @@
-import type { BottomSheetModal } from "@gorhom/bottom-sheet";
-import React, { useRef } from "react";
 import type { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
 import { View } from "react-native";
 
 import Button from "~/components/Button";
 import IconButton from "~/components/IconButton";
 import ControlledInput from "~/components/Inputs/ControlledInputs";
-import Label from "~/components/Inputs/Label";
-import { cn } from "~/utils/tailwind";
-import IngredientInputModal from "./IngredientInputModal";
+import Text from "~/components/Text";
 import type { RecipeUpdateForm } from "./types";
 
 export type IngredientsInputProps = {
@@ -22,72 +18,58 @@ function IngredientsInput({
   fieldArray,
   className,
 }: IngredientsInputProps) {
-  const inputModalRef = useRef<BottomSheetModal>(null);
-
   function removeInput(index: number) {
     fieldArray.remove(index);
-    form.setFocus(`ingredients.${index - 1}.name`);
   }
 
-  function handleIngredientSave(value: string) {
-    fieldArray.append(
-      { name: value, position: fieldArray.fields.length },
-      { shouldFocus: false },
-    );
+  function appendInput() {
+    fieldArray.append({ name: "", position: fieldArray.fields.length });
   }
 
   return (
-    <>
-      <View className={className}>
-        <Label className="mb-2">Ingredients</Label>
-        <View className="bg-gray-50 dark:bg-gray-900 border-gray-100 border dark:border-gray-950  rounded-lg py-1 pb-4">
-          <View>
-            {fieldArray.fields.map((f, index) => {
-              const isLast = index === fieldArray.fields.length - 1;
-
-              return (
-                <View
-                  key={f.fieldId}
-                  className={cn(
-                    "flex-row w-full items-center rounded-lg px-4 border-b border-gray-100 dark:border-gray-700",
-                    { "border-b-transparent": isLast }
-                  )}
-                >
-                  <ControlledInput
-                    key={f.id}
-                    control={form.control}
-                    name={`ingredients.${index}.name`}
-                    containerClassName="flex-1"
-                    className="pl-0"
-                    inputContainerClassName="border-gray-50"
-                    blurOnSubmit={false}
-                    numberOfLines={1}
-                  />
-                  <IconButton
-                    icon="Minus"
-                    className="bg-red-400 dark:bg-red-500/50 p-1"
-                    iconClassName="text-white"
-                    size="medium"
-                    onPress={() => removeInput(index)}
-                  />
-                </View>
-              );
-            })}
-          </View>
-          <View className="mx-4 mt-2">
-            <Button
-              className="rounded-full"
-              variant="secondary"
-              icon="Plus"
-              onPress={() => inputModalRef.current?.present()}
+    <View className={className}>
+      <Text variant="subheading" className="mb-3">
+        Ingredients
+      </Text>
+      <View className="gap-2.5">
+        {fieldArray.fields.map((field, index) => (
+          <View key={field.fieldId} className="flex-row items-center gap-2.5">
+            <Text
+              variant="caption"
+              weight="bold"
+              tone="accent"
+              className="min-w-[20px]"
             >
-              Add Ingredient
-            </Button>
+              {index + 1}
+            </Text>
+            <ControlledInput
+              control={form.control}
+              name={`ingredients.${index}.name`}
+              placeholder="e.g. 250 g ricotta"
+              containerClassName="flex-1"
+              returnKeyType="next"
+            />
+            {fieldArray.fields.length > 1 ? (
+              <IconButton
+                icon="X"
+                size="sm"
+                accessibilityLabel={`Remove ingredient ${index + 1}`}
+                onPress={() => removeInput(index)}
+              />
+            ) : null}
           </View>
-        </View>
+        ))}
       </View>
-      <IngredientInputModal onSave={handleIngredientSave} ref={inputModalRef} />
-    </>
+      <Button
+        label="Add ingredient"
+        icon="Plus"
+        variant="ghost"
+        size="sm"
+        fullWidth={false}
+        className="mt-2 -ml-2"
+        onPress={appendInput}
+      />
+    </View>
   );
 }
 

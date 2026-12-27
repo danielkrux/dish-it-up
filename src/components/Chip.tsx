@@ -1,9 +1,10 @@
 import React from "react";
-import { Pressable } from "react-native";
 
-import Icon, { type IconName } from "./Icon";
-import Text from "./Text";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 import { cn } from "~/utils/tailwind";
+import Icon, { type IconName } from "./Icon";
+import { Pressable } from "./Pressable";
+import Text from "./Text";
 
 export type ChipData = {
   label: string | undefined;
@@ -13,6 +14,7 @@ export type ChipData = {
 
 export type ChipProps = ChipData & {
   isSelected?: boolean;
+  showCheck?: boolean;
   onPress?: (value: string) => void;
   onLongPress?: (value: string) => void;
   className?: string;
@@ -22,29 +24,51 @@ function Chip({
   label,
   value,
   isSelected,
+  showCheck = false,
   icon,
   onPress,
   onLongPress,
   className,
 }: ChipProps) {
+  const appTheme = useAppTheme();
+
   return (
     <Pressable
-      onPress={() => onPress?.(value)}
-      onLongPress={() => onLongPress?.(value)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: Boolean(isSelected) }}
+      hitSlop={4}
+      onPress={onPress ? () => onPress(value) : undefined}
+      onLongPress={onLongPress ? () => onLongPress(value) : undefined}
+      pressedOpacity={0.8}
       className={cn(
-        "flex-row justify-evenly items-center bg-gray-100 dark:bg-gray-900 rounded-lg gap-1 px-2 py-1.5 min-w-[75] min-h-[30]",
+        "flex-row items-center justify-center rounded-full border gap-1.5 px-3.5 py-1.5 min-h-[37px]",
+        isSelected
+          ? "bg-primary border-primary"
+          : "bg-transparent border-border",
         className,
-        { "bg-primary dark:bg-primary": isSelected }
       )}
     >
-      {icon && <Icon size={16} name={icon} className="text-white" />}
-      {isSelected && (
-        <Icon size={16} name="Check" strokeWidth={3} className="text-white" />
-      )}
+      {icon ? (
+        <Icon
+          size={15}
+          name={icon}
+          color={isSelected ? appTheme.colors.onPrimary : appTheme.colors.muted}
+        />
+      ) : null}
+      {showCheck && isSelected ? (
+        <Icon
+          size={15}
+          name="Check"
+          strokeWidth={2.5}
+          color={appTheme.colors.onPrimary}
+        />
+      ) : null}
       <Text
-        className={cn("text-gray-900 text-sm dark:text-white font-body-bold", {
-          "text-white": isSelected,
-        })}
+        className={cn(
+          "font-body-bold text-sm leading-5",
+          isSelected ? "text-on-primary" : "text-foreground",
+        )}
       >
         {label}
       </Text>
