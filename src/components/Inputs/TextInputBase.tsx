@@ -41,12 +41,16 @@ const InputBase = forwardRef<RNTextInput, InputBaseProps>(
 
     useImperativeHandle(ref, () => innerRef.current!);
 
+    const isMultiline = Boolean(props.multiline);
+
     return (
       <View className={cn("self-stretch", containerClassName)}>
-        <View className="flex-row justify-between items-center mb-1.5">
-          {label ? <Label>{label}</Label> : null}
-          {labelRight}
-        </View>
+        {label || labelRight ? (
+          <View className="flex-row justify-between items-center mb-1.5">
+            {label ? <Label>{label}</Label> : null}
+            {labelRight}
+          </View>
+        ) : null}
         <View
           style={{ borderCurve: "continuous" }}
           className={cn(
@@ -62,9 +66,14 @@ const InputBase = forwardRef<RNTextInput, InputBaseProps>(
             onBlur={onBlur}
             {...props}
             className={cn(
-              "font-body text-base px-3.5 py-3 text-foreground min-h-[48px]",
+              "font-body px-3.5 text-foreground min-h-[48px]",
+              isMultiline ? "text-base py-3" : "py-0",
               props.className,
             )}
+            style={[
+              !isMultiline && { fontSize: 16, includeFontPadding: false },
+              props.style,
+            ]}
             placeholderTextColor={appTheme.colors.muted}
             cursorColor={appTheme.colors.primary}
             selectionColor={appTheme.colors.primary}

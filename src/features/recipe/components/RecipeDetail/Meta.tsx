@@ -33,7 +33,7 @@ function Meta({
     return null;
   }
 
-  const items: Array<{ key: string; node: React.ReactNode }> = [];
+  const items: { key: string; node: React.ReactNode }[] = [];
 
   if (timeValue) {
     items.push({

@@ -12,6 +12,9 @@ describe("metaParser", () => {
     expect(normalizeRecipeYield("4 personen")).toBe("4");
     expect(normalizeRecipeYield("6")).toBe("6");
     expect(normalizeRecipeYield("A big batch")).toBe("A big batch");
+    expect(normalizeRecipeYield("nil")).toBeNull();
+    expect(normalizeRecipeYield("null")).toBeNull();
+    expect(normalizeRecipeYield("none")).toBeNull();
     expect(normalizeRecipeYield(null)).toBeNull();
     expect(normalizeRecipeYield("   ")).toBeNull();
   });
@@ -24,6 +27,9 @@ describe("metaParser", () => {
     expect(normalizeTotalTime("45 minutes")).toBe("45 min");
     expect(normalizeTotalTime("1 uur 15 minuten")).toBe("1 hr 15 min");
     expect(normalizeTotalTime("30 min")).toBe("30 min");
+    expect(normalizeTotalTime("nil")).toBeNull();
+    expect(normalizeTotalTime("null")).toBeNull();
+    expect(normalizeTotalTime("none")).toBeNull();
     expect(normalizeTotalTime(null)).toBeNull();
   });
 

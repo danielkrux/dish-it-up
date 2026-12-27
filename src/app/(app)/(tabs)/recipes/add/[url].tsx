@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { FormProvider } from "react-hook-form";
+import { FormProvider, useController, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -23,7 +23,6 @@ import useFetchCategories from "~/features/recipe/hooks/useFetchCategories";
 import { parseRecipe } from "~/features/recipe/recipe.service";
 import type { RecipeCreate } from "~/features/recipe/recipe.types";
 import { parseIngredients } from "~/features/recipe/recipe.utils";
-import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 import { useAppTheme } from "~/hooks/useThemeConfig";
 import { isValidUrl } from "~/utils/url";
 
@@ -43,7 +42,6 @@ function ImportReviewContent({
   imported: RecipeCreate;
   onBack: () => void;
 }) {
-  const insets = useSafeAreaInsets();
   const appTheme = useAppTheme();
   const [editing, setEditing] = useState(false);
   const [categorySheetOpen, setCategorySheetOpen] = useState(false);
@@ -51,12 +49,16 @@ function ImportReviewContent({
   const { mutate, isLoading: isCreating } = useCreateRecipe();
 
   const form = useRecipeForm(imported);
-  const watched = form.watch();
+  const watched = useWatch({ control: form.control });
+  const { field: categoriesField } = useController({
+    control: form.control,
+    name: "categories",
+  });
   const sourceHost = extractHostname(imported.sourceUrl);
 
   const selectedCategories = useMemo(
-    () => watched.categories ?? [],
-    [watched.categories],
+    () => categoriesField.value ?? [],
+    [categoriesField.value],
   );
 
   const availableCategories = useMemo(() => {
@@ -89,11 +91,9 @@ function ImportReviewContent({
 
   function toggleCategory(category: { id?: string; name: string }) {
     const lower = category.name.trim().toLowerCase();
-    const current = form.getValues("categories") ?? [];
     if (isCategorySelected(category)) {
-      form.setValue(
-        "categories",
-        current.filter(
+      categoriesField.onChange(
+        selectedCategories.filter(
           (selected) =>
             !(category.id && selected.id === category.id) &&
             selected.name?.trim().toLowerCase() !== lower,
@@ -101,8 +101,8 @@ function ImportReviewContent({
       );
       return;
     }
-    form.setValue("categories", [
-      ...current,
+    categoriesField.onChange([
+      ...selectedCategories,
       category.id
         ? { id: category.id, name: category.name }
         : { name: category.name },
@@ -141,17 +141,22 @@ function ImportReviewContent({
   const previewData = {
     ...imported,
     ...watched,
+    name: watched.name ?? imported.name,
+    images:
+      watched.images?.filter((img): img is string => Boolean(img)) ??
+      imported.images,
+    categories: selectedCategories,
     ingredients: parseIngredients(
       (watched.ingredients ?? [])
-        .map((i) => ({ name: i.name.trim() }))
+        .map((i) => ({ name: (i?.name ?? "").trim() }))
         .filter((i) => i.name.length > 0),
     ),
     instructions: (watched.instructions ?? [])
-      .map((i) => i.value.trim())
+      .map((i) => (i?.value ?? "").trim())
       .filter(Boolean),
   };
 
-  const heroImage = watched.images?.[0];
+  const heroImage = previewData.images?.[0];
 
   return (
     <FormProvider {...form}>
@@ -196,16 +201,9 @@ function ImportReviewContent({
             ) : null}
 
             {sourceHost ? (
-              <View className="flex-row items-center gap-1.5 mb-2">
-                <Icon
-                  name="Sparkles"
-                  size={15}
-                  color={appTheme.colors.accent}
-                />
-                <Text variant="caption" tone="secondary">
-                  Imported from {sourceHost}
-                </Text>
-              </View>
+              <Text className="mb-2" variant="caption" tone="secondary">
+                Imported from {sourceHost}
+              </Text>
             ) : null}
 
             <Text variant="title" className="mb-2">
@@ -272,10 +270,9 @@ function ImportReviewContent({
         onDismiss={() => setCategorySheetOpen(false)}
         existingNames={availableCategories.map((c) => c.name)}
         onCreated={(created) => {
-          const current = form.getValues("categories") ?? [];
           if (!isCategorySelected(created)) {
-            form.setValue("categories", [
-              ...current,
+            categoriesField.onChange([
+              ...selectedCategories,
               { id: created.id, name: created.name },
             ]);
           }

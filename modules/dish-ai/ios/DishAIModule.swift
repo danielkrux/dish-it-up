@@ -7,13 +7,13 @@ import FoundationModels
 @available(iOS 26.0, *)
 @Generable
 struct ParsedIngredientAI {
-  @Guide(description: "Clean ingredient name without leading quantity or unit. Preserve the original language AND keep cooking preparation notes such as 'finely chopped', 'diced', 'minced', 'melted', 'at room temperature', 'gesnipperd', 'fijngehakt', or parenthetical prep details.")
+  @Guide(description: "Clean ingredient name without leading quantity or unit. NEVER translate into English or any other language; copy the ingredient name verbatim in the exact original language of the input (e.g. keep Dutch words like 'eieren', 'slagroom', 'melkchocolade (in kleine stukjes)', 'zout'). Keep cooking preparation notes and parenthetical details verbatim.")
   var name: String
 
-  @Guide(description: "Exact numeric quantity as written in the input line (do NOT convert or multiply units; for ranges use the lower number), or nil if no quantity is given.")
+  @Guide(description: "Exact numeric quantity as written in the input line (do NOT convert or multiply units; for ranges use the lower number). Omit if no quantity is explicitly stated in the input.")
   var amount: Double?
 
-  @Guide(description: "Exact short unit as written in the input line (e.g. 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'oz', 'fl oz', 'lb', 'cup', 'tbsp', 'tsp', 'el', 'tl', 'clove', 'teen', 'can', 'blik', 'pinch', 'snufje'), or nil if amount is nil or it is a countable whole item like eggs or onions.")
+  @Guide(description: "Exact short unit as written in the input line in the original language (e.g. 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'oz', 'fl oz', 'lb', 'cup', 'tbsp', 'tsp', 'el', 'tl', 'clove', 'teen', 'can', 'blik', 'pinch', 'snuf', 'snufje', 'zakje'). Omit if no unit is written or if it is a countable whole item like eggs/eieren or onions/uien. Do NOT output words like 'nil', 'null', or 'none'.")
   var unit: String?
 }
 
@@ -30,10 +30,10 @@ struct RecipeMetaAI {
   @Guide(description: "Up to 3 category names chosen verbatim from the provided existing categories list. Return an empty array if none fit. Never invent new category names.")
   var categories: [String]
 
-  @Guide(description: "Normalized serving count as a short numeric string (e.g. '4' for 'Serves 4-6' or '4 personen'), or nil if unknown.")
+  @Guide(description: "Normalized serving count as a short numeric string (e.g. '4' for 'Serves 4-6' or '4 personen'). Omit if unknown.")
   var recipeYield: String?
 
-  @Guide(description: "Clean concise human-readable total time (e.g. '45 min', '1 hr 30 min'), or nil if unknown.")
+  @Guide(description: "Clean concise human-readable total time (e.g. '45 min', '1 hr 30 min'). Omit if unknown.")
   var totalTime: String?
 }
 
@@ -91,6 +91,26 @@ public final class DishAIModule: Module {
     }
   }
 
+  private static let nullLikeValues: Set<String> = [
+    "nil",
+    "null",
+    "none",
+    "n/a",
+    "na",
+    "undefined",
+    "unknown",
+    "-",
+  ]
+
+  private func sanitizeOptionalString(_ value: String?) -> String? {
+    guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !trimmed.isEmpty,
+          !Self.nullLikeValues.contains(trimmed.lowercased()) else {
+      return nil
+    }
+    return trimmed
+  }
+
   private func getAvailability() -> String {
     #if canImport(FoundationModels)
     if #available(iOS 26.0, *) {
@@ -135,12 +155,15 @@ public final class DishAIModule: Module {
     You parse cooking recipe ingredient lines into structured data for a cooking app.
     Rules:
     - Return one entry per input line, in the exact same order.
+    - NEVER translate into English or any other language; copy the ingredient name and unit verbatim in the exact original language of the input.
     - Extract amount and unit exactly as written in the input. NEVER multiply or convert units — the app converts to metric automatically.
-    - For numeric ranges (e.g. '2-3 cloves'), use the lower number.
-    - If there is no quantity in the input line, set BOTH amount and unit to nil.
-    - Keep cooking preparation notes in the ingredient name (e.g. 'red onion, finely chopped', 'garlic (minced)', 'butter, melted', 'ui, gesnipperd').
-    - Keep size adjectives in the ingredient name rather than as units (e.g. '2 large eggs' -> amount: 2, unit: nil, name: 'large eggs').
-    - Preserve the original language (English or Dutch) for both name and unit.
+    - For numeric ranges (e.g. '2-3 cloves', '2-3 tenen'), use the lower number.
+    - If there is no explicit quantity in the input line (e.g. 'snuf zout', 'salt to taste'), omit BOTH amount and unit. Do NOT invent an amount of 1 and do NOT output literal strings like 'nil', 'null', or 'none'.
+    - Keep cooking preparation notes in the ingredient name (e.g. 'red onion, finely chopped', 'garlic (minced)', 'ui, gesnipperd', 'melkchocolade (in kleine stukjes)').
+    - Keep size adjectives in the ingredient name rather than as units (e.g. '2 large eggs' -> amount: 2, omit unit, name: 'large eggs'; '2 grote uien' -> amount: 2, omit unit, name: 'grote uien').
+    - Example (Dutch): '1 zakje Klop-Fix' -> amount: 1, unit: 'zakje', name: 'Klop-Fix'.
+    - Example (Dutch): 'snuf zout' -> omit amount, omit unit, name: 'snuf zout'.
+    - Example (English): '2 cloves garlic' -> amount: 2, unit: 'cloves', name: 'garlic'.
     """
 
     var promptLines = ["Parse these recipe ingredient lines:"]
@@ -157,10 +180,11 @@ public final class DishAIModule: Module {
           generating: ParsedIngredientListAI.self
         )
         let mapped: [[String: Any]] = response.content.ingredients.map { item in
+          let sanitizedUnit = self.sanitizeOptionalString(item.unit)
           let entry: [String: Any] = [
             "name": item.name,
             "amount": item.amount ?? NSNull(),
-            "unit": item.unit ?? NSNull(),
+            "unit": sanitizedUnit ?? NSNull(),
           ]
           return entry
         }
@@ -232,8 +256,8 @@ public final class DishAIModule: Module {
         let content = response.content
         let payload: [String: Any] = [
           "categories": content.categories,
-          "recipeYield": content.recipeYield ?? NSNull(),
-          "totalTime": content.totalTime ?? NSNull(),
+          "recipeYield": self.sanitizeOptionalString(content.recipeYield) ?? NSNull(),
+          "totalTime": self.sanitizeOptionalString(content.totalTime) ?? NSNull(),
         ]
         promise.resolve(payload)
       } catch {

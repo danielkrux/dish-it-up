@@ -1,16 +1,14 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Platform } from "react-native";
 import Toast from "react-native-toast-message";
 
-import Button from "~/components/Button";
+import FloatingButton from "~/components/FloatingButton";
 import LogRecipe from "~/features/recipe/components/LogRecipe";
 import { PlanRecipeSheet } from "~/features/recipe/components/PlanRecipeSheet";
 import RecipeDetailMenu from "~/features/recipe/components/RecipeDetail/Menu";
 import RecipeDetail from "~/features/recipe/components/RecipeDetail/RecipeDetail";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
-import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 import { useAppTheme } from "~/hooks/useThemeConfig";
 
 export default function RecipeDetailPage() {
@@ -18,7 +16,6 @@ export default function RecipeDetailPage() {
   const id = params.id;
   const router = useRouter();
   const appTheme = useAppTheme();
-  const insets = useSafeAreaInsets();
   const [logSheetOpen, setLogSheetOpen] = useState(false);
   const [planSheetOpen, setPlanSheetOpen] = useState(false);
 
@@ -64,24 +61,11 @@ export default function RecipeDetailPage() {
         onOpenLogRecipe={() => setLogSheetOpen(true)}
         onOpenPlanSheet={() => setPlanSheetOpen(true)}
       />
-      <LinearGradient
-        colors={[
-          appTheme.isDark ? "transparent" : appTheme.colors.background + "60",
-          appTheme.colors.background,
-        ]}
-        end={{ x: 0.5, y: 0.4 }}
-        className="absolute bottom-0 px-6 w-full pt-10"
-        style={{ paddingBottom: Math.max(insets.bottom + 12, 16) }}
-        pointerEvents="box-none"
-      >
-        <Button
-          label="Start cooking"
-          icon="Play"
-          variant="primary"
-          fullWidth
-          onPress={() => router.push(`/recipes/${id}/cook`)}
-        />
-      </LinearGradient>
+      <FloatingButton
+        label="Start cooking"
+        icon="Play"
+        onPress={() => router.push(`/recipes/${id}/cook`)}
+      />
       <LogRecipe
         open={logSheetOpen}
         onDismiss={() => setLogSheetOpen(false)}

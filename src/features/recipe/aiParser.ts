@@ -43,6 +43,24 @@ export type EnrichRecipeMetaResult = {
 
 const BATCH_SIZE = 15;
 
+const QUANTITY_CUE_REGEX =
+  /\d|[¼½¾⅓⅔⅛⅜⅝⅞]|(?<![\p{L}\p{N}])(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|half|quarter|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|twaalf|halve|kwart)(?![\p{L}\p{N}])/iu;
+
+function extractWords(text: string): string[] {
+  return text.normalize("NFKC").toLowerCase().match(/\p{L}+/gu) ?? [];
+}
+
+function isNameGroundedInSource(aiName: string, originalText: string): boolean {
+  const aiWords = extractWords(aiName);
+  if (!aiWords.length) return false;
+  const sourceWords = new Set(extractWords(originalText));
+  return aiWords.every((word) => sourceWords.has(word));
+}
+
+function hasQuantityCue(text: string): boolean {
+  return QUANTITY_CUE_REGEX.test(text);
+}
+
 function capitalizeName(name: string): string {
   const trimmed = name.trim();
   if (!trimmed) return "";
@@ -65,43 +83,55 @@ export async function parseIngredientsSmart(
     return { ingredients: [], source: "rules" };
   }
 
-  if (getAppleAIAvailability() !== "available") {
+  const results = lines.map(parseIngredientLine);
+  const unresolvedIndices: number[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (results[i].amount === null) {
+      unresolvedIndices.push(i);
+    }
+  }
+
+  if (
+    unresolvedIndices.length === 0 ||
+    getAppleAIAvailability() !== "available"
+  ) {
     return {
-      ingredients: lines.map(parseIngredientLine),
+      ingredients: results,
       source: "rules",
     };
   }
 
-  const results: ParsedIngredient[] = [];
   let usedAI = false;
 
-  for (let start = 0; start < lines.length; start += BATCH_SIZE) {
-    const batch = lines.slice(start, start + BATCH_SIZE);
+  for (let start = 0; start < unresolvedIndices.length; start += BATCH_SIZE) {
+    const batchIndices = unresolvedIndices.slice(start, start + BATCH_SIZE);
+    const batchLines = batchIndices.map((idx) => lines[idx]);
 
     try {
-      const parsed = await parseIngredientsWithAppleAI(batch);
-      if (!Array.isArray(parsed) || parsed.length !== batch.length) {
-        results.push(...batch.map(parseIngredientLine));
+      const parsed = await parseIngredientsWithAppleAI(batchLines);
+      if (!Array.isArray(parsed) || parsed.length !== batchLines.length) {
         continue;
       }
 
       usedAI = true;
-      for (let i = 0; i < batch.length; i++) {
-        const originalText = batch[i];
-        const aiItem = parsed[i];
-        const deterministic = parseIngredientLine(originalText);
+      for (let j = 0; j < batchIndices.length; j++) {
+        const lineIndex = batchIndices[j];
+        const originalText = lines[lineIndex];
+        const aiItem = parsed[j];
+        const deterministic = results[lineIndex];
 
         const aiName =
           typeof aiItem?.name === "string" ? capitalizeName(aiItem.name) : "";
-        const name = aiName || deterministic.name;
+        const name =
+          aiName && isNameGroundedInSource(aiName, originalText)
+            ? aiName
+            : deterministic.name;
 
         let amount: string | null = null;
         let unit: string | null = null;
 
-        if (deterministic.amount !== null) {
-          amount = deterministic.amount;
-          unit = deterministic.unit;
-        } else if (
+        if (
+          hasQuantityCue(originalText) &&
           typeof aiItem?.amount === "number" &&
           Number.isFinite(aiItem.amount) &&
           aiItem.amount > 0
@@ -115,21 +145,12 @@ export async function parseIngredientsSmart(
         }
 
         if (name) {
-          results.push({ name, amount, unit });
-        } else if (deterministic.name) {
-          results.push(deterministic);
+          results[lineIndex] = { name, amount, unit };
         }
       }
     } catch {
-      results.push(...batch.map(parseIngredientLine));
+      // Keep deterministic results for this batch on error.
     }
-  }
-
-  if (!results.length) {
-    return {
-      ingredients: lines.map(parseIngredientLine),
-      source: "rules",
-    };
   }
 
   return {

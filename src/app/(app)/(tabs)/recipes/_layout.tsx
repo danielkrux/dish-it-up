@@ -22,11 +22,25 @@ export default function HomeTabLayout() {
   const recipeId = params.recipe;
   const { data } = useFetchRecipe(recipeId);
 
+  const settingsScreenOptions = {
+    headerTransparent: false,
+    headerShadowVisible: false,
+    headerStyle: { backgroundColor: appTheme.colors.background },
+    headerTintColor: appTheme.colors.foreground,
+    headerTitleStyle: {
+      fontFamily: "Fraunces-Bold",
+      fontSize: theme.fontSize.xl,
+      color: appTheme.colors.foreground,
+    },
+    contentStyle: { backgroundColor: appTheme.colors.background },
+  };
+
   return (
     <View className="flex-1 flex-row bg-background">
       <View className="flex-1 max-w-xl md:border-r md:border-r-border">
         <Stack
           screenOptions={{
+            ...settingsScreenOptions,
             headerShadowVisible: false,
             headerTintColor: appTheme.colors.foreground,
             contentStyle: { backgroundColor: appTheme.colors.background },

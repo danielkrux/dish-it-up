@@ -3,11 +3,21 @@ export type ExistingCategory = {
   name: string;
 };
 
+const NULL_LIKE_VALUES = new Set([
+  "nil",
+  "null",
+  "none",
+  "n/a",
+  "na",
+  "undefined",
+  "unknown",
+]);
+
 export function normalizeRecipeYield(
   raw: string | null | undefined
 ): string | null {
   const trimmed = (raw ?? "").trim();
-  if (!trimmed) return null;
+  if (!trimmed || NULL_LIKE_VALUES.has(trimmed.toLowerCase())) return null;
 
   const match = trimmed.match(/\d+/);
   if (!match) return trimmed;
@@ -62,7 +72,7 @@ export function normalizeTotalTime(
   raw: string | null | undefined
 ): string | null {
   const trimmed = (raw ?? "").trim();
-  if (!trimmed) return null;
+  if (!trimmed || NULL_LIKE_VALUES.has(trimmed.toLowerCase())) return null;
 
   // ISO 8601 duration (e.g. PT45M, PT1H30M, P0DT1H15M, PT0M)
   const isoMatch = trimmed.match(

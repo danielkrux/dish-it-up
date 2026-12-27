@@ -194,6 +194,49 @@ const COUNTABLE_UNITS = new Set([
   "zakjes",
 ]);
 
+const NULL_LIKE_UNITS = new Set([
+  "nil",
+  "null",
+  "none",
+  "n/a",
+  "na",
+  "undefined",
+  "-",
+]);
+
+const WORD_NUMBERS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  twelve: 12,
+  half: 0.5,
+  quarter: 0.25,
+  twee: 2,
+  drie: 3,
+  vier: 4,
+  vijf: 5,
+  zes: 6,
+  zeven: 7,
+  acht: 8,
+  negen: 9,
+  tien: 10,
+  twaalf: 12,
+  halve: 0.5,
+  kwart: 0.25,
+};
+
+const WORD_NUMBER_PATTERN = new RegExp(
+  `^(${Object.keys(WORD_NUMBERS).join("|")})(?![\\p{L}\\p{N}])\\s+(.*)$`,
+  "iu"
+);
+
 function normalizeUnicodeFractions(text: string): string {
   let result = text;
   for (const [symbol, replacement] of Object.entries(UNICODE_FRACTIONS)) {
@@ -257,6 +300,29 @@ function parseLeadingQuantity(input: string): {
     if (value !== null) {
       return { amount: value, rest: singleMatch[2] };
     }
+  }
+
+  // Compound word fractions (e.g. "een halve citroen", "half a cup flour")
+  const compoundHalfMatch = input.match(
+    /^(?:een\s+halve?|half\s+an?)(?![\p{L}\p{N}])\s+(.*)$/iu
+  );
+  if (compoundHalfMatch) {
+    return { amount: 0.5, rest: compoundHalfMatch[1] };
+  }
+
+  // Explicit English/Dutch word numbers (e.g. "Two tablespoons olive oil", "twee tenen knoflook")
+  const wordNumberMatch = input.match(WORD_NUMBER_PATTERN);
+  if (wordNumberMatch) {
+    const value = WORD_NUMBERS[wordNumberMatch[1].toLowerCase()];
+    if (value !== undefined) {
+      return { amount: value, rest: wordNumberMatch[2] };
+    }
+  }
+
+  // Indefinite articles only when immediately followed by a recognized unit (e.g. "een snuf zout", "a pinch of salt")
+  const articleMatch = input.match(/^(?:a|an|een)(?![\p{L}\p{N}])\s+(.*)$/iu);
+  if (articleMatch && extractUnit(articleMatch[1]).unitToken !== null) {
+    return { amount: 1, rest: articleMatch[1] };
   }
 
   return { amount: null, rest: input };
@@ -332,6 +398,12 @@ export function normalizeAmountAndUnit(
     .trim()
     .replace(/\.$/, "")
     .toLowerCase();
+  if (cleanedUnit && NULL_LIKE_UNITS.has(cleanedUnit)) {
+    return {
+      amount: formatNumber(rawAmount),
+      unit: null,
+    };
+  }
   const normalizedKey = cleanedUnit
     .replace(/^fl\.?\s*oz$/i, "fl oz")
     .replace(/^fluid\s+ounces?$/i, (m) => m.replace(/\s+/g, " "));

@@ -58,6 +58,68 @@ describe("ingredientParser", () => {
     });
   });
 
+  it("treats null-like sentinel units as null", () => {
+    expect(normalizeAmountAndUnit(1, "nil")).toEqual({
+      amount: "1",
+      unit: null,
+    });
+    expect(normalizeAmountAndUnit(2, "null")).toEqual({
+      amount: "2",
+      unit: null,
+    });
+    expect(normalizeAmountAndUnit(3, "None")).toEqual({
+      amount: "3",
+      unit: null,
+    });
+    expect(normalizeAmountAndUnit(1, "n/a")).toEqual({
+      amount: "1",
+      unit: null,
+    });
+  });
+
+  it("parses English and Dutch word-based quantities without matching vague articles", () => {
+    expect(parseIngredientLine("een snuf zout")).toEqual({
+      amount: "1",
+      unit: "snuf",
+      name: "Zout",
+    });
+    expect(parseIngredientLine("een snufje zout")).toEqual({
+      amount: "1",
+      unit: "snufje",
+      name: "Zout",
+    });
+    expect(parseIngredientLine("a pinch of salt")).toEqual({
+      amount: "1",
+      unit: "pinch",
+      name: "Salt",
+    });
+    expect(parseIngredientLine("twee tenen knoflook")).toEqual({
+      amount: "2",
+      unit: "tenen",
+      name: "Knoflook",
+    });
+    expect(parseIngredientLine("Two tablespoons olive oil")).toEqual({
+      amount: "30",
+      unit: "ml",
+      name: "Olive oil",
+    });
+    expect(parseIngredientLine("een halve citroen")).toEqual({
+      amount: "0.5",
+      unit: null,
+      name: "Citroen",
+    });
+    expect(parseIngredientLine("snuf zout")).toEqual({
+      amount: null,
+      unit: null,
+      name: "Snuf zout",
+    });
+    expect(parseIngredientLine("a little salt")).toEqual({
+      amount: null,
+      unit: null,
+      name: "A little salt",
+    });
+  });
+
   it("preserves cooking prep notes in ingredient names", () => {
     expect(parseIngredientLine("200g red onion, finely chopped")).toEqual({
       amount: "200",

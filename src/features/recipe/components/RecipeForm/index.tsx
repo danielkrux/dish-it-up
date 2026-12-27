@@ -94,7 +94,9 @@ function RecipeForm({ className, sourceHost }: RecipeFormProps) {
     }
     categoriesField.onChange([
       ...selectedCategories,
-      category.id ? { id: category.id, name: category.name } : { name: category.name },
+      category.id
+        ? { id: category.id, name: category.name }
+        : { name: category.name },
     ]);
   }
 
@@ -103,11 +105,7 @@ function RecipeForm({ className, sourceHost }: RecipeFormProps) {
       <KeyboardAwareScrollView
         className={className}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 12,
-          paddingBottom: 32,
-        }}
+        contentContainerClassName="pb-safe-offset-32 px-4 pt-3"
         showsVerticalScrollIndicator={false}
       >
         {sourceHost ? (

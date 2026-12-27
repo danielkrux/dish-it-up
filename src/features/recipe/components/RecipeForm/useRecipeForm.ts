@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useForm } from "react-hook-form";
+import { formatIngredientLabel } from "../../ingredientParser";
 import type { RecipeUpdate } from "../../recipe.types";
 import type { RecipeUpdateForm } from "./types";
 
@@ -19,16 +20,11 @@ function useRecipeForm(initialRecipe?: RecipeUpdate) {
     if (!initialRecipe) return emptyRecipe;
 
     const ingredients =
-      initialRecipe.ingredients?.map((i, idx) => {
-        const amount = i.amount ?? "";
-        const unit = i.unit ?? "";
-
-        return {
-          name: `${amount} ${unit} ${i.name}`.trim(),
-          id: i.id,
-          position: i.position ?? idx,
-        };
-      }) || [];
+      initialRecipe.ingredients?.map((i, idx) => ({
+        name: formatIngredientLabel(i),
+        id: i.id,
+        position: i.position ?? idx,
+      })) || [];
 
     const instructions =
       initialRecipe.instructions?.map((i) => ({ value: i })) || [];

@@ -1,7 +1,6 @@
 import { TouchableOpacity, View } from "react-native";
 import type { BaseToastProps } from "react-native-toast-message";
 
-import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 import { cn } from "~/utils/tailwind";
 import Text from "./Text";
 
@@ -12,15 +11,12 @@ function Toast({
   style,
   ...props
 }: BaseToastProps) {
-  const insets = useSafeAreaInsets();
-
   return (
     <TouchableOpacity
       activeOpacity={1}
       {...props}
-      style={[style, { top: insets.top - 15 ?? 20 }]}
       className={cn(
-        "bg-white dark:bg-gray-800 rounded-full flex-row gap-3 items-center mt-4 shadow gap-4 py-3 px-6 mx-4 border border-gray-200 dark:border-gray-600"
+        "bg-background  rounded-full flex-row gap-3 items-center mt-4 gap-4 py-3 px-6 mx-4 border border-border mt-safe",
       )}
     >
       <View className="absolute left-6">{renderLeadingIcon?.()}</View>

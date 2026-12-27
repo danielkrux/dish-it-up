@@ -39,32 +39,78 @@ describe("aiParser", () => {
     expect(mockParseWithAI).not.toHaveBeenCalled();
   });
 
-  it("uses hybrid merge: trusts deterministic numbers while accepting AI names and filling word-based quantities", async () => {
+  it("skips AI for deterministically-parsed lines and preserves Dutch verbatim", async () => {
+    mockGetAvailability.mockReturnValue("available");
+
+    const result = await parseIngredientsSmart([
+      "4 eieren",
+      "175 g pure chocolade (in kleine stukjes)",
+      "1 zakje Klop-Fix",
+      "1 cup flour",
+    ]);
+
+    expect(mockParseWithAI).not.toHaveBeenCalled();
+    expect(result.source).toBe("rules");
+    expect(result.ingredients).toEqual([
+      { name: "Eieren", amount: "4", unit: null },
+      { name: "Pure chocolade (in kleine stukjes)", amount: "175", unit: "g" },
+      { name: "Klop-Fix", amount: "1", unit: "zakje" },
+      { name: "Flour", amount: "240", unit: "ml" },
+    ]);
+  });
+
+  it("sends only unresolved lines to AI, accepts grounded names and valid cues, and strips sentinel units", async () => {
     mockGetAvailability.mockReturnValue("available");
     mockParseWithAI.mockResolvedValue([
-      { name: "red onion, finely chopped", amount: 99, unit: "kg" },
       { name: "olive oil", amount: 2, unit: "tbsp" },
+      { name: "bloem", amount: 200, unit: "nil" },
     ]);
 
     const result = await parseIngredientsSmart([
-      "1 cup red onion, finely chopped",
-      "Two tablespoons olive oil",
+      "4 eieren",
+      "About 2 tablespoons olive oil",
+      "Ca. 200 g bloem",
+    ]);
+
+    expect(mockParseWithAI).toHaveBeenCalledTimes(1);
+    expect(mockParseWithAI).toHaveBeenCalledWith([
+      "About 2 tablespoons olive oil",
+      "Ca. 200 g bloem",
+    ]);
+    expect(result.source).toBe("apple-ai");
+    expect(result.ingredients).toEqual([
+      { name: "Eieren", amount: "4", unit: null },
+      { name: "Olive oil", amount: "30", unit: "ml" },
+      { name: "Bloem", amount: "200", unit: null },
+    ]);
+  });
+
+  it("rejects translated AI names, sentinel units, and hallucinated amounts on lines without quantity cues", async () => {
+    mockGetAvailability.mockReturnValue("available");
+    mockParseWithAI.mockResolvedValue([
+      { name: "Salt", amount: 1, unit: "nil" },
+      { name: "Milk chocolate", amount: 1, unit: "null" },
+    ]);
+
+    const result = await parseIngredientsSmart([
+      "snuf zout",
+      "melkchocolade",
     ]);
 
     expect(result.source).toBe("apple-ai");
     expect(result.ingredients).toEqual([
-      { name: "Red onion, finely chopped", amount: "240", unit: "ml" },
-      { name: "Olive oil", amount: "30", unit: "ml" },
+      { name: "Snuf zout", amount: null, unit: null },
+      { name: "Melkchocolade", amount: null, unit: null },
     ]);
   });
 
-  it("batches lines in chunks of 15 and falls back per batch on error or length mismatch", async () => {
+  it("batches unresolved lines in chunks of 15 and falls back per batch on error or length mismatch", async () => {
     mockGetAvailability.mockReturnValue("available");
-    const lines = Array.from({ length: 18 }, (_, i) => `${i + 1} g salt`);
+    const lines = Array.from({ length: 18 }, (_, i) => `ca. ${i + 1} g salt`);
 
     mockParseWithAI
       .mockResolvedValueOnce(
-        lines.slice(0, 15).map(() => ({ name: "sea salt", amount: 1, unit: "g" }))
+        lines.slice(0, 15).map(() => ({ name: "salt", amount: 1, unit: "g" }))
       )
       .mockResolvedValueOnce([{ name: "wrong length", amount: 1, unit: "g" }]);
 
@@ -75,8 +121,8 @@ describe("aiParser", () => {
     expect(mockParseWithAI.mock.calls[1][0]).toHaveLength(3);
     expect(result.source).toBe("apple-ai");
     expect(result.ingredients).toHaveLength(18);
-    expect(result.ingredients[0]).toEqual({ name: "Sea salt", amount: "1", unit: "g" });
-    expect(result.ingredients[15]).toEqual({ name: "Salt", amount: "16", unit: "g" });
+    expect(result.ingredients[0]).toEqual({ name: "Salt", amount: "1", unit: "g" });
+    expect(result.ingredients[15]).toEqual({ name: "Ca. 16 g salt", amount: null, unit: null });
   });
 
   it("enriches recipe metadata and only returns matching existing categories", async () => {
