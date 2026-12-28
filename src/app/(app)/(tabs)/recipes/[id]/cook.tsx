@@ -27,7 +27,7 @@ function Cook() {
   const [showAllIngredients, setShowAllIngredients] = useState(false);
   const [logSheetOpen, setLogSheetOpen] = useState(false);
 
-  const stepMatches = useCookModeMatches(data, currentIndex);
+  const stepMatches = useCookModeMatches(data);
 
   useKeepAwake();
 

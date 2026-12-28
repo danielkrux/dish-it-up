@@ -1,8 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Toast from "react-native-toast-message";
 
 import FloatingButton from "~/components/FloatingButton";
+import { prefetchRecipeCookMatches } from "~/features/cook-mode/cookModeAI";
 import LogRecipe from "~/features/recipe/components/LogRecipe";
 import { PlanRecipeSheet } from "~/features/recipe/components/PlanRecipeSheet";
 import RecipeDetailMenu from "~/features/recipe/components/RecipeDetail/Menu";
@@ -20,6 +21,10 @@ export default function RecipeDetailPage() {
   const [planSheetOpen, setPlanSheetOpen] = useState(false);
 
   const { data } = useFetchRecipe(id);
+
+  useEffect(() => {
+    prefetchRecipeCookMatches(data);
+  }, [data]);
 
   function handleDeleteSuccess() {
     router.back();

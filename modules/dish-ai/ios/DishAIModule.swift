@@ -36,16 +36,6 @@ struct RecipeMetaAI {
   @Guide(description: "Clean concise human-readable total time (e.g. '45 min', '1 hr 30 min'). Omit if unknown.")
   var totalTime: String?
 }
-
-@available(iOS 26.0, *)
-@Generable
-struct StepIngredientMatchAI {
-  @Guide(description: "0-based indices of ingredients from the numbered ingredient list that are used or referenced in this cooking step.")
-  var ingredientIndices: [Int]
-
-  @Guide(description: "Exact verbatim words or short phrases from the instruction text that refer to those ingredients, suitable for inline highlighting.")
-  var phrases: [String]
-}
 #endif
 
 public final class DishAIModule: Module {
@@ -81,11 +71,11 @@ public final class DishAIModule: Module {
       )
     }
 
-    AsyncFunction("matchCookStepIngredients") {
-      (instruction: String, ingredients: [String], promise: Promise) in
-      self.matchCookStepIngredients(
-        instruction: instruction,
+    AsyncFunction("mapRecipeIngredientAliases") {
+      (ingredients: [String], instructions: [String], promise: Promise) in
+      self.mapRecipeIngredientAliases(
         ingredients: ingredients,
+        instructions: instructions,
         promise: promise
       )
     }
@@ -269,16 +259,39 @@ public final class DishAIModule: Module {
     #endif
   }
 
-  private func matchCookStepIngredients(
-    instruction: String,
+  private func sanitizeAlias(_ value: String) -> String? {
+    let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, trimmed.count <= 40 else {
+      return nil
+    }
+    let wordCount = trimmed.split(whereSeparator: { $0.isWhitespace }).count
+    guard wordCount >= 1, wordCount <= 3 else {
+      return nil
+    }
+    return trimmed
+  }
+
+  private func mapRecipeIngredientAliases(
     ingredients: [String],
+    instructions: [String],
     promise: Promise
   ) {
-    guard !instruction.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !ingredients.isEmpty else {
-      let empty: [String: Any] = [
-        "ingredientIndices": [Int](),
-        "phrases": [String](),
-      ]
+    let trimmedInstructions = instructions
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }
+
+    var seenIngredients = Set<String>()
+    var uniqueIngredients: [String] = []
+    for raw in ingredients {
+      let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !trimmed.isEmpty && !seenIngredients.contains(trimmed) {
+        seenIngredients.insert(trimmed)
+        uniqueIngredients.append(trimmed)
+      }
+    }
+
+    guard !uniqueIngredients.isEmpty, !trimmedInstructions.isEmpty else {
+      let empty: [[String: Any]] = []
       promise.resolve(empty)
       return
     }
@@ -294,34 +307,109 @@ public final class DishAIModule: Module {
       return
     }
 
-    let instructions = """
-    You match ingredients from a numbered list to a single cooking instruction step.
+    let systemInstructions = """
+    You map each recipe ingredient to the exact verbatim words or short 1-2 word noun phrases in the recipe instructions that directly name that ingredient.
     Rules:
-    - Return the 0-based indices of all ingredients referenced or used in the instruction step, including shorthand names, synonyms, singular/plural forms, and Dutch/English inflections (e.g. 'oil' for 'Extra virgin olive oil', 'onion' for 'Red onion, finely chopped', 'uien' for 'ui').
-    - Return exact verbatim words or short phrases from the instruction text that refer to those ingredients so the app can highlight them inline.
-    - Do not include cooking verbs, equipment, or unrelated words in phrases.
-    - If the step does not mention any listed ingredients (e.g. preheating an oven), return empty arrays.
+    - Return one entry for EVERY ingredient in the list.
+    - Copy every alias verbatim from the instructions text, strictly in the recipe's own language.
+    - Include ALL distinct ways the instructions name an ingredient across all steps:
+      1. Exact, singular, or plural forms
+      2. Short base names of qualified/compound ingredients (e.g. a compound oil -> the oil word, a cut -> the meat word)
+      3. Full compound words in the instructions that contain the ingredient name (e.g. orange-mixture / orange-wedges as one word)
+      4. Generic food category words that refer to that ingredient (e.g. meat/vlees, fish/vis, pasta, cheese/kaas, rice/rijst)
+    - An ingredient can have multiple aliases (e.g. both its specific name and meat/vlees, or both its base name and a compound word).
+    - NEVER include articles (the, a, de, het, een), cooking verbs, kitchen tools (oven, pan, dish, foil), generic parts (peel/schil, zest/rasp, juice/sap, wedges/partjes, fruit/vrucht, slices/plakken), or vague group words (vegetables/groenten, mixture/mengsel, sauce/saus unless the ingredient itself is a sauce).
     """
 
-    var promptLines = ["Instruction step:", instruction, "", "Ingredients:"]
-    for (index, ingredient) in ingredients.enumerated() {
-      promptLines.append("\(index). \(ingredient)")
+    let instructionsBlock = trimmedInstructions.enumerated()
+      .map { "\($0.offset + 1). \($0.element)" }
+      .joined(separator: "\n")
+
+    let batchSize = 15
+    let batches: [[String]] = stride(from: 0, to: uniqueIngredients.count, by: batchSize).map {
+      Array(uniqueIngredients[$0..<min($0 + batchSize, uniqueIngredients.count)])
     }
-    let prompt = promptLines.joined(separator: "\n")
 
     Task {
       do {
-        let session = LanguageModelSession(instructions: instructions)
-        let response = try await session.respond(
-          to: prompt,
-          generating: StepIngredientMatchAI.self
-        )
-        let content = response.content
-        let payload: [String: Any] = [
-          "ingredientIndices": content.ingredientIndices,
-          "phrases": content.phrases,
-        ]
-        promise.resolve(payload)
+        var results: [[String: Any]] = []
+        let options = GenerationOptions(samplingMode: .greedy)
+
+        for batch in batches {
+          let ingredientChoice = DynamicGenerationSchema(
+            name: "IngredientName",
+            description: "Exact ingredient name from the input list.",
+            anyOf: batch
+          )
+          let entrySchema = DynamicGenerationSchema(
+            name: "IngredientMapping",
+            properties: [
+              DynamicGenerationSchema.Property(
+                name: "ingredient",
+                description: "Exact ingredient name from the list.",
+                schema: DynamicGenerationSchema(referenceTo: "IngredientName")
+              ),
+              DynamicGenerationSchema.Property(
+                name: "aliases",
+                description: "Distinct exact verbatim words or short 1-2 word noun phrases from the recipe instructions that directly name this ingredient (exact forms, plurals, short base names, compound words containing the ingredient name, or generic food categories like meat/vlees, fish/vis, pasta, cheese/kaas, rice/rijst). Stay strictly in the recipe's language.",
+                schema: DynamicGenerationSchema(arrayOf: DynamicGenerationSchema(type: String.self))
+              ),
+            ]
+          )
+          let rootSchema = DynamicGenerationSchema(
+            name: "RecipeIngredientMap",
+            properties: [
+              DynamicGenerationSchema.Property(
+                name: "items",
+                description: "One entry per ingredient from the input list, in order.",
+                schema: DynamicGenerationSchema(
+                  arrayOf: entrySchema,
+                  minimumElements: batch.count,
+                  maximumElements: batch.count
+                )
+              )
+            ]
+          )
+          let schema = try GenerationSchema(
+            root: rootSchema,
+            dependencies: [ingredientChoice]
+          )
+
+          let prompt = """
+          Ingredients:
+          \(batch.map { "- \($0)" }.joined(separator: "\n"))
+
+          Instructions:
+          \(instructionsBlock)
+          """
+
+          let session = LanguageModelSession(instructions: systemInstructions)
+          let response = try await session.respond(
+            to: prompt,
+            schema: schema,
+            includeSchemaInPrompt: true,
+            options: options
+          )
+
+          if case .structure(let props, _) = response.content.kind,
+             let itemsVal = props["items"],
+             case .array(let items) = itemsVal.kind {
+            for item in items {
+              guard let ingredient = try? item.value(String.self, forProperty: "ingredient"),
+                    !ingredient.isEmpty else {
+                continue
+              }
+              let rawAliases = (try? item.value([String].self, forProperty: "aliases")) ?? []
+              let cleanedAliases = rawAliases.compactMap { self.sanitizeAlias($0) }
+              results.append([
+                "ingredient": ingredient,
+                "aliases": cleanedAliases,
+              ])
+            }
+          }
+        }
+
+        promise.resolve(results)
       } catch {
         promise.reject("GENERATION_FAILED", error.localizedDescription)
       }

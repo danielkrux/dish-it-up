@@ -22,9 +22,9 @@ export type RecipeMetaAI = {
   totalTime: string | null;
 };
 
-export type CookStepMatchAI = {
-  ingredientIndices: number[];
-  phrases: string[];
+export type RecipeIngredientAliasesAI = {
+  ingredient: string;
+  aliases: string[];
 };
 
 export type EnrichRecipeMetaInput = {
@@ -47,10 +47,10 @@ type DishAINativeModule = {
     rawTime: string | null,
     categories: string[]
   ): Promise<RecipeMetaAI>;
-  matchCookStepIngredients(
-    instruction: string,
-    ingredients: string[]
-  ): Promise<CookStepMatchAI>;
+  mapRecipeIngredientAliases(
+    ingredients: string[],
+    instructions: string[]
+  ): Promise<RecipeIngredientAliasesAI[]>;
 };
 
 const nativeModule =
@@ -92,12 +92,12 @@ export async function enrichRecipeMetaWithAppleAI(
   );
 }
 
-export async function matchCookStepIngredientsWithAppleAI(
-  instruction: string,
-  ingredients: string[]
-): Promise<CookStepMatchAI> {
+export async function mapRecipeIngredientAliasesWithAppleAI(
+  ingredients: string[],
+  instructions: string[]
+): Promise<RecipeIngredientAliasesAI[]> {
   if (!nativeModule) {
     throw new Error("DishAI native module is not available in this build.");
   }
-  return nativeModule.matchCookStepIngredients(instruction, ingredients);
+  return nativeModule.mapRecipeIngredientAliases(ingredients, instructions);
 }
