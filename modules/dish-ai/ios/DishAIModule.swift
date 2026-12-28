@@ -36,6 +36,32 @@ struct RecipeMetaAI {
   @Guide(description: "Clean concise human-readable total time (e.g. '45 min', '1 hr 30 min'). Omit if unknown.")
   var totalTime: String?
 }
+
+@available(iOS 26.0, *)
+@Generable
+struct ExtractedStepTimerAI {
+  @Guide(description: "0-based step index matching the numbered instruction list (step '1.' has stepIndex 0).")
+  var stepIndex: Int
+
+  @Guide(description: "Exact verbatim duration phrase from that step in its original language (e.g. '8–10 minuten', '5 minutes', 'een kwartier', 'half an hour'). Never translate or paraphrase.")
+  var matchText: String
+
+  @Guide(description: "Concise 2-4 word cooking action label for this timer in the recipe's own language (e.g. 'Kook de linguine', 'Bak prei & erwten', 'Simmer the sauce').")
+  var label: String
+
+  @Guide(description: "Minimum duration in positive whole seconds (e.g. '8–10 minuten' -> 480, 'een kwartier' -> 900). Use the same value as maxSeconds when not a range.")
+  var minSeconds: Int
+
+  @Guide(description: "Maximum duration in positive whole seconds (e.g. '8–10 minuten' -> 600). Must be >= minSeconds.")
+  var maxSeconds: Int
+}
+
+@available(iOS 26.0, *)
+@Generable
+struct ExtractedStepTimerListAI {
+  @Guide(description: "Actionable cooking, baking, simmering, resting, or chilling timers extracted from the recipe steps. Empty array if no timers are mentioned.")
+  var timers: [ExtractedStepTimerAI]
+}
 #endif
 
 public final class DishAIModule: Module {
@@ -75,6 +101,14 @@ public final class DishAIModule: Module {
       (ingredients: [String], instructions: [String], promise: Promise) in
       self.mapRecipeIngredientAliases(
         ingredients: ingredients,
+        instructions: instructions,
+        promise: promise
+      )
+    }
+
+    AsyncFunction("extractCookStepTimers") {
+      (instructions: [String], promise: Promise) in
+      self.extractCookStepTimers(
         instructions: instructions,
         promise: promise
       )
@@ -410,6 +444,80 @@ public final class DishAIModule: Module {
         }
 
         promise.resolve(results)
+      } catch {
+        promise.reject("GENERATION_FAILED", error.localizedDescription)
+      }
+    }
+    #else
+    promise.reject("UNAVAILABLE", "FoundationModels is unavailable in this build.")
+    #endif
+  }
+
+  private func extractCookStepTimers(
+    instructions: [String],
+    promise: Promise
+  ) {
+    let trimmedInstructions = instructions.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+    guard trimmedInstructions.contains(where: { !$0.isEmpty }) else {
+      let empty: [[String: Any]] = []
+      promise.resolve(empty)
+      return
+    }
+
+    #if canImport(FoundationModels)
+    guard #available(iOS 26.0, *) else {
+      promise.reject("UNSUPPORTED_OS", "Requires iOS 26 or newer.")
+      return
+    }
+
+    guard case .available = SystemLanguageModel.default.availability else {
+      promise.reject("UNAVAILABLE", "Apple Intelligence is not available on this device.")
+      return
+    }
+
+    let systemInstructions = """
+    You extract actionable cooking timers from indexed recipe instructions.
+    Rules:
+    - Each instruction starts with its exact 0-based index in brackets, like '[0] ...'. Always copy that exact number as stepIndex.
+    - Only extract real cooking, baking, boiling, frying, simmering, resting, marinating, or chilling durations that a cook would set a timer for.
+    - Ignore temperatures (200°C, 350°F), servings (4 personen), weights, volumes, or vague phrases without a measurable duration (e.g. 'until golden', 'briefly').
+    - Copy matchText STRICTLY VERBATIM from that instruction in its original language (including ranges like '8–10 minuten' or '5-7 minutes', and natural phrases like 'een kwartier' or 'half an hour').
+    - Keep label concise (2-4 words) in the recipe's own language describing what is being timed (e.g. 'Kook de linguine', 'Bak prei & erwten', 'Simmer the sauce').
+    - Convert durations to positive integer seconds for minSeconds and maxSeconds (equal when not a range).
+    """
+
+    let prompt = trimmedInstructions.enumerated()
+      .map { "[\($0.offset)] \($0.element)" }
+      .joined(separator: "\n")
+
+    Task {
+      do {
+        let options = GenerationOptions(samplingMode: .greedy)
+        let session = LanguageModelSession(instructions: systemInstructions)
+        let response = try await session.respond(
+          to: "Extract all cooking timers from these steps:\n\(prompt)",
+          generating: ExtractedStepTimerListAI.self,
+          options: options
+        )
+        let mapped: [[String: Any]] = response.content.timers.compactMap { item in
+          let matchText = item.matchText.trimmingCharacters(in: .whitespacesAndNewlines)
+          let label = item.label.trimmingCharacters(in: .whitespacesAndNewlines)
+          guard !matchText.isEmpty,
+                item.stepIndex >= 0,
+                item.stepIndex < trimmedInstructions.count,
+                item.minSeconds > 0 else {
+            return nil
+          }
+          let maxSeconds = max(item.minSeconds, item.maxSeconds)
+          return [
+            "stepIndex": item.stepIndex,
+            "matchText": matchText,
+            "label": label.isEmpty ? "Step \(item.stepIndex + 1)" : label,
+            "minSeconds": item.minSeconds,
+            "maxSeconds": maxSeconds,
+          ]
+        }
+        promise.resolve(mapped)
       } catch {
         promise.reject("GENERATION_FAILED", error.localizedDescription)
       }

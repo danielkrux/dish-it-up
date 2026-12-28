@@ -15,6 +15,8 @@
     --color-highlight: 255 234 171;
     --color-highlight-surface: 255 244 213;
     --color-highlight-foreground: 112 71 18;
+    --color-ready: 255 223 145;
+    --color-on-ready: 86 54 9;
     --color-danger: 181 36 32;
     --color-on-danger: 255 255 255;
   }
@@ -31,6 +33,8 @@
     --color-highlight: 116 83 31;
     --color-highlight-surface: 57 47 33;
     --color-highlight-foreground: 255 226 155;
+    --color-ready: 89 64 28;
+    --color-on-ready: 255 226 161;
     --color-danger: 255 146 132;
     --color-on-danger: 54 16 8;
   }

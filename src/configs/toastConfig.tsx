@@ -1,35 +1,38 @@
 import type { ToastConfig } from "react-native-toast-message";
 import Icon from "~/components/Icon";
-import Toast from "~/components/Toast";
+import Toast, { type AppToastProps } from "~/components/Toast";
 
 const toastConfig: ToastConfig = {
   success: (props) => (
     <Toast
+      {...props}
+      props={props.props as AppToastProps | undefined}
       renderLeadingIcon={() => (
         <Icon
           name="Check"
-          className="text-acapulco-400"
-          size={24}
-          strokeWidth={3}
+          className="text-accent"
+          size={20}
+          strokeWidth={2.6}
         />
       )}
-      {...props}
     />
   ),
   error: (props) => (
     <Toast
-      renderLeadingIcon={() => (
-        <Icon name="TriangleAlert" className="text-red-400" size={20} />
-      )}
       {...props}
+      props={props.props as AppToastProps | undefined}
+      renderLeadingIcon={() => (
+        <Icon name="TriangleAlert" className="text-danger" size={20} />
+      )}
     />
   ),
   info: (props) => (
     <Toast
-      renderLeadingIcon={() => (
-        <Icon name="Info" className="dark:text-white" size={20} />
-      )}
       {...props}
+      props={props.props as AppToastProps | undefined}
+      renderLeadingIcon={() => (
+        <Icon name="Info" className="text-foreground" size={20} />
+      )}
     />
   ),
 };

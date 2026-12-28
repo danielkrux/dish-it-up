@@ -24,6 +24,8 @@ module.exports = {
           "rgb(var(--color-highlight-surface) / <alpha-value>)",
         "highlight-foreground":
           "rgb(var(--color-highlight-foreground) / <alpha-value>)",
+        ready: "rgb(var(--color-ready) / <alpha-value>)",
+        "on-ready": "rgb(var(--color-on-ready) / <alpha-value>)",
         danger: "rgb(var(--color-danger) / <alpha-value>)",
         "on-danger": "rgb(var(--color-on-danger) / <alpha-value>)",
 

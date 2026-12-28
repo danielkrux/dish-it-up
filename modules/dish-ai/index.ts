@@ -27,6 +27,14 @@ export type RecipeIngredientAliasesAI = {
   aliases: string[];
 };
 
+export type ExtractedStepTimerAI = {
+  stepIndex: number;
+  matchText: string;
+  label: string;
+  minSeconds: number;
+  maxSeconds: number;
+};
+
 export type EnrichRecipeMetaInput = {
   name: string;
   description: string | null;
@@ -51,6 +59,7 @@ type DishAINativeModule = {
     ingredients: string[],
     instructions: string[]
   ): Promise<RecipeIngredientAliasesAI[]>;
+  extractCookStepTimers(instructions: string[]): Promise<ExtractedStepTimerAI[]>;
 };
 
 const nativeModule =
@@ -100,4 +109,13 @@ export async function mapRecipeIngredientAliasesWithAppleAI(
     throw new Error("DishAI native module is not available in this build.");
   }
   return nativeModule.mapRecipeIngredientAliases(ingredients, instructions);
+}
+
+export async function extractCookStepTimersWithAppleAI(
+  instructions: string[]
+): Promise<ExtractedStepTimerAI[]> {
+  if (!nativeModule) {
+    throw new Error("DishAI native module is not available in this build.");
+  }
+  return nativeModule.extractCookStepTimers(instructions);
 }

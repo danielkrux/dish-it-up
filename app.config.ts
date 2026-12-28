@@ -57,6 +57,8 @@ export default (): ExpoConfig => ({
     ],
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      NSAlarmKitUsageDescription:
+        "Dish It Up uses alarms so cooking timers ring reliably, even in Silent Mode or Focus.",
     },
   },
   plugins: [
