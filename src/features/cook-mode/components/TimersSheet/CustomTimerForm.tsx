@@ -1,102 +1,166 @@
+import { Host, Picker } from "@expo/ui";
 import { useState } from "react";
 import { View } from "react-native";
 
 import Button from "~/components/Button";
 import Chip from "~/components/Chip";
-import IconButton from "~/components/IconButton";
 import InputBase from "~/components/Inputs/TextInputBase";
 import Text from "~/components/Text";
-import { formatClock } from "../../timerTypes";
-
-const QUICK_MINUTES = [1, 3, 5, 10, 15, 20, 30];
+import { useAppTheme } from "~/hooks/useThemeConfig";
+import type { TimerDraftSource } from "../../timerTypes";
+import {
+  DEFAULT_MANUAL_TIMER_SECONDS,
+  MIN_TIMER_SECONDS,
+  formatDefaultTimerLabel,
+  formatSuggestionChipLabel,
+} from "../../timerUtils";
+import DurationWheelPicker from "./DurationWheelPicker";
 
 export type CustomTimerFormProps = {
+  draftSource: TimerDraftSource | null;
+  availableRecipes?: { id: string; name: string }[];
+  defaultRecipeId?: string;
   onStart: (input: {
     durationSeconds: number;
     label: string;
+    draftSource: TimerDraftSource | null;
+    recipeId?: string;
   }) => Promise<boolean>;
   onStarted: () => void;
 };
 
-function CustomTimerForm({ onStart, onStarted }: CustomTimerFormProps) {
-  const [minutes, setMinutes] = useState(10);
-  const [label, setLabel] = useState("");
+function CustomTimerForm({
+  draftSource,
+  availableRecipes,
+  defaultRecipeId,
+  onStart,
+  onStarted,
+}: CustomTimerFormProps) {
+  const appTheme = useAppTheme();
+  const [durationSeconds, setDurationSeconds] = useState(
+    () => draftSource?.initialSeconds ?? DEFAULT_MANUAL_TIMER_SECONDS,
+  );
+  const [label, setLabel] = useState(() => draftSource?.label ?? "");
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | undefined>(
+    () => draftSource?.recipeId ?? defaultRecipeId ?? availableRecipes?.[0]?.id,
+  );
+  const [isStarting, setIsStarting] = useState(false);
+
+  const suggestions = draftSource?.suggestionMinutes ?? [];
+  const showSuggestions = suggestions.length > 1;
+  const showRecipeChooser =
+    !draftSource &&
+    availableRecipes !== undefined &&
+    availableRecipes.length > 1;
+  const isBelowMinimum = durationSeconds < MIN_TIMER_SECONDS;
+  const isStartDisabled = isBelowMinimum || isStarting;
 
   async function handleStart() {
-    const resolvedLabel = label.trim() || `${minutes} min timer`;
-    const ok = await onStart({
-      durationSeconds: minutes * 60,
-      label: resolvedLabel,
-    });
-    if (ok) {
-      onStarted();
+    if (isStartDisabled) return;
+    setIsStarting(true);
+    try {
+      const resolvedLabel =
+        label.trim() || formatDefaultTimerLabel(durationSeconds);
+      const ok = await onStart({
+        durationSeconds,
+        label: resolvedLabel,
+        draftSource,
+        recipeId: selectedRecipeId,
+      });
+      if (ok) {
+        onStarted();
+      }
+    } finally {
+      setIsStarting(false);
     }
   }
 
   return (
     <View className="pb-4">
-      <View className="mb-4 flex-row flex-wrap gap-2">
-        {QUICK_MINUTES.map((m) => {
-          const selected = m === minutes;
-          return (
-            <Chip
-              label={`${m}m`}
-              value={String(m)}
-              key={m}
-              isSelected={selected}
-              onPress={() => setMinutes(m)}
-            />
-          );
-        })}
-      </View>
-
-      <View
-        style={{ borderCurve: "continuous" }}
-        className="mb-4 flex-row items-center justify-between rounded-2xl border border-border p-3"
-      >
-        <IconButton
-          icon="Minus"
-          size="md"
-          accessibilityLabel="Decrease minutes"
-          className="border border-border"
-          onPress={() => setMinutes((prev) => Math.max(1, prev - 1))}
-        />
-        <View className="items-center">
-          <Text
-            style={{ fontVariant: ["tabular-nums"] }}
-            className="font-body-bold text-[32px] leading-9 text-foreground"
-          >
-            {formatClock(minutes * 60)}
-          </Text>
-          <Text variant="footnote" tone="secondary">
-            {minutes} minute{minutes === 1 ? "" : "s"}
-          </Text>
+      {showSuggestions ? (
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Suggested durations"
+          className="mb-2 flex-row gap-2.5"
+        >
+          {suggestions.map((minutes) => {
+            const targetSeconds = minutes * 60;
+            const selected = durationSeconds === targetSeconds;
+            return (
+              <Chip
+                key={minutes}
+                label={formatSuggestionChipLabel(minutes)}
+                value={String(minutes)}
+                isSelected={selected}
+                onPress={() => setDurationSeconds(targetSeconds)}
+                className="flex-1"
+              />
+            );
+          })}
         </View>
-        <IconButton
-          icon="Plus"
-          size="md"
-          accessibilityLabel="Increase minutes"
-          className="border border-border"
-          onPress={() => setMinutes((prev) => Math.min(180, prev + 1))}
-        />
-      </View>
+      ) : null}
+
+      <DurationWheelPicker
+        durationSeconds={durationSeconds}
+        onChangeDuration={setDurationSeconds}
+        enabled={!isStarting}
+      />
+
+      {isBelowMinimum ? (
+        <Text
+          variant="caption"
+          tone="secondary"
+          className="mb-3 text-center"
+        >
+          Minimum timer is {MIN_TIMER_SECONDS} seconds
+        </Text>
+      ) : null}
 
       <InputBase
         label="Label"
         value={label}
         onChangeText={setLabel}
         containerClassName="mb-4"
-        onSubmitEditing={handleStart}
-        placeholder="e.g. Check oven, Rest pasta"
+        returnKeyType="done"
+        onSubmitEditing={() => {
+          if (!isStartDisabled) {
+            void handleStart();
+          }
+        }}
+        placeholder="Optional"
         accessibilityLabel="Timer label"
       />
 
+      {showRecipeChooser ? (
+        <View className="mb-4 flex-row items-center justify-between gap-3 border-t border-border pt-3">
+          <Text variant="body">Recipe</Text>
+          <Host matchContents colorScheme={appTheme.colorScheme}>
+            <Picker
+              appearance="menu"
+              enabled={!isStarting}
+              selectedValue={selectedRecipeId ?? availableRecipes[0].id}
+              onValueChange={(value) => setSelectedRecipeId(String(value))}
+              testID="timer-picker-recipe"
+            >
+              {availableRecipes.map((recipe) => (
+                <Picker.Item
+                  key={recipe.id}
+                  label={recipe.name}
+                  value={recipe.id}
+                />
+              ))}
+            </Picker>
+          </Host>
+        </View>
+      ) : null}
+
       <Button
         label="Start timer"
-        icon="Play"
         variant="primary"
         fullWidth
-        onPress={handleStart}
+        disabled={isStartDisabled}
+        loading={isStarting}
+        onPress={() => void handleStart()}
       />
     </View>
   );

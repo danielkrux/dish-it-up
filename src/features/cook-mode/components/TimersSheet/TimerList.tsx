@@ -1,15 +1,18 @@
-import { useState } from "react";
 import { View } from "react-native";
 
+import Text from "~/components/Text";
 import type { CookTimer } from "../../timerTypes";
+import { isTimerStepReachable } from "../../timerUtils";
 import TimerRow from "./TimerRow";
 
 export type TimerListProps = {
   timers: CookTimer[];
   currentRecipeId?: string;
   currentStepIndex: number;
+  totalSteps: number;
   onToggleTimer: (id: string) => void;
   onAdjustTimer: (id: string, deltaSeconds: number) => void;
+  onRestartTimer: (id: string) => void;
   onDismissTimer: (id: string) => void;
   onDeleteTimer: (id: string) => void;
   onJumpToTimer: (timer: CookTimer) => void;
@@ -19,28 +22,46 @@ function TimerList({
   timers,
   currentRecipeId,
   currentStepIndex,
+  totalSteps,
   onToggleTimer,
   onAdjustTimer,
+  onRestartTimer,
   onDismissTimer,
   onDeleteTimer,
   onJumpToTimer,
 }: TimerListProps) {
-  const [expandedTimerId, setExpandedTimerId] = useState<string | null>(null);
+  if (timers.length === 0) {
+    return (
+      <View className="items-center py-6">
+        <Text variant="body" tone="secondary">
+          No active timers
+        </Text>
+      </View>
+    );
+  }
+
+  const showRecipeName =
+    new Set(timers.map((t) => t.recipeId)).size > 1 ||
+    (currentRecipeId !== undefined &&
+      timers.some((t) => t.recipeId !== currentRecipeId));
 
   return (
     <View>
       {timers.map((timer) => {
-        const canJump =
-          (currentRecipeId !== undefined &&
-            timer.recipeId !== currentRecipeId) ||
-          (timer.stepIndex !== null && timer.stepIndex !== currentStepIndex);
+        const canJump = isTimerStepReachable(
+          timer,
+          currentRecipeId,
+          currentStepIndex,
+          totalSteps,
+        );
 
         return (
           <TimerRow
             key={timer.id}
             timer={timer}
             canJump={canJump}
-            isExpanded={expandedTimerId === timer.id}
+            showRecipeName={showRecipeName}
+            showDivider
             onJump={() => {
               if (canJump) {
                 onJumpToTimer(timer);
@@ -48,16 +69,9 @@ function TimerList({
             }}
             onToggle={() => onToggleTimer(timer.id)}
             onAdjust={(deltaSeconds) => onAdjustTimer(timer.id, deltaSeconds)}
+            onRestart={() => onRestartTimer(timer.id)}
             onDismiss={() => onDismissTimer(timer.id)}
-            onDelete={() => {
-              setExpandedTimerId(null);
-              onDeleteTimer(timer.id);
-            }}
-            onToggleExpanded={() =>
-              setExpandedTimerId((prev) =>
-                prev === timer.id ? null : timer.id,
-              )
-            }
+            onDelete={() => onDeleteTimer(timer.id)}
           />
         );
       })}

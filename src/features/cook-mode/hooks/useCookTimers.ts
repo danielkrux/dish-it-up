@@ -11,10 +11,10 @@ import {
   type TimerSnapshot,
   type TimerStatus,
 } from "../timerTypes";
+import { MIN_TIMER_SECONDS } from "../timerUtils";
 
 const TIMERS_STORAGE_KEY = "cook-mode.timers.v1";
 const UNDO_WINDOW_MS = 5000;
-const MIN_TIMER_SECONDS = 10;
 
 type DeletedTimerSnapshot = {
   metadata: CookTimerMetadata;
@@ -393,7 +393,6 @@ export function useCookTimers() {
       const nextTotal = Math.max(meta.totalSeconds, nextRemaining);
 
       try {
-        await engine.cancel(id).catch(() => {});
         await engine.schedule({
           id: nextId,
           durationSeconds: nextRemaining,
@@ -423,6 +422,65 @@ export function useCookTimers() {
         next[nextId] = nextMeta;
         return next;
       });
+      if (meta.lastKnownState === "alerting") {
+        await engine.stop(id).catch(() => engine.cancel(id).catch(() => {}));
+      } else {
+        await engine.cancel(id).catch(() => {});
+      }
+      setNowMs(now);
+      triggerLightHaptic();
+    },
+    [commitMetadata, engine],
+  );
+
+  const restartTimer = useCallback(
+    async (id: string) => {
+      const meta = metadataRef.current[id];
+      if (!meta) return;
+
+      const durationSeconds = Math.max(
+        MIN_TIMER_SECONDS,
+        Math.round(meta.totalSeconds),
+      );
+      const now = Date.now();
+      const nextId = createTimerId();
+
+      try {
+        await engine.schedule({
+          id: nextId,
+          durationSeconds,
+          label: meta.label,
+          recipeName: meta.recipeName,
+          postAlertSeconds: 120,
+        });
+      } catch {
+        Toast.show({
+          type: "error",
+          text1: "Couldn't restart timer",
+        });
+        return;
+      }
+
+      const nextMeta: CookTimerMetadata = {
+        ...meta,
+        id: nextId,
+        totalSeconds: durationSeconds,
+        previouslyElapsedSeconds: 0,
+        startedAtMs: now,
+        lastKnownState: "countdown",
+      };
+
+      commitMetadata((prev) => {
+        const next = { ...prev };
+        delete next[id];
+        next[nextId] = nextMeta;
+        return next;
+      });
+      if (meta.lastKnownState === "alerting") {
+        await engine.stop(id).catch(() => engine.cancel(id).catch(() => {}));
+      } else {
+        await engine.cancel(id).catch(() => {});
+      }
       setNowMs(now);
       triggerLightHaptic();
     },
@@ -597,6 +655,7 @@ export function useCookTimers() {
     startTimer,
     toggleTimer,
     adjustTimer,
+    restartTimer,
     snoozeTimer,
     dismissTimer,
     deleteTimer,

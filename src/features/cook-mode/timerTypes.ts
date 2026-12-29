@@ -46,9 +46,14 @@ export type CookTimer = {
   createdOrder: number;
 };
 
-export type RangeTimerDraft = {
-  timer: ParsedStepTimer;
-  selectedMinutes: number;
+export type TimerDraftSource = {
+  defId: string;
+  recipeId: string;
+  recipeName: string;
+  stepIndex: number;
+  label: string;
+  initialSeconds: number;
+  suggestionMinutes: number[];
 };
 
 export function formatClock(totalSeconds: number): string {

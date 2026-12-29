@@ -11,7 +11,6 @@ import Text from "~/components/Text";
 import CookHeader from "~/features/cook-mode/components/CookHeader";
 import IngredientsList from "~/features/cook-mode/components/IngredientsList";
 import Instruction from "~/features/cook-mode/components/Instruction";
-import RangeTimerSheet from "~/features/cook-mode/components/RangeTimerSheet";
 import TimerDoneBanner from "~/features/cook-mode/components/TimerDoneBanner";
 import TimersSheet, {
   type TimersSheetView,
@@ -23,8 +22,9 @@ import { useCookTimers } from "~/features/cook-mode/hooks/useCookTimers";
 import type {
   CookTimer,
   ParsedStepTimer,
-  RangeTimerDraft,
+  TimerDraftSource,
 } from "~/features/cook-mode/timerTypes";
+import { buildTimerDraftFromStepTimer } from "~/features/cook-mode/timerUtils";
 import LogRecipe from "~/features/recipe/components/LogRecipe";
 import useFetchRecipe from "~/features/recipe/hooks/useFetchRecipe";
 import { isTablet } from "~/theme";
@@ -44,7 +44,8 @@ function Cook() {
   const [timersSheetOpen, setTimersSheetOpen] = useState(false);
   const [timersSheetView, setTimersSheetView] =
     useState<TimersSheetView>("list");
-  const [rangeDraft, setRangeDraft] = useState<RangeTimerDraft | null>(null);
+  const [timerDraftSource, setTimerDraftSource] =
+    useState<TimerDraftSource | null>(null);
 
   const stepMatches = useCookModeMatches(data);
   const stepTimersByStep = useCookStepTimers(data);
@@ -100,6 +101,7 @@ function Cook() {
   }
 
   function handleOpenTimersSheet() {
+    setTimerDraftSource(null);
     setTimersSheetView(cookTimers.timers.length > 0 ? "list" : "custom");
     setTimersSheetOpen(true);
   }
@@ -108,45 +110,19 @@ function Cook() {
     (timerDef: ParsedStepTimer) => {
       const existing = cookTimers.timersByDefId[timerDef.id];
       if (existing) {
+        setTimerDraftSource(null);
         setTimersSheetView("list");
         setTimersSheetOpen(true);
         return;
       }
 
-      if (timerDef.choices.length > 0) {
-        setRangeDraft({
-          timer: timerDef,
-          selectedMinutes: timerDef.choices[0],
-        });
-        return;
-      }
-
       if (!data) return;
-      void cookTimers.startTimer({
-        defId: timerDef.id,
-        recipeId: data.id,
-        recipeName: data.name,
-        stepIndex: timerDef.stepIndex,
-        label: timerDef.label,
-        durationSeconds: timerDef.minSeconds,
-      });
+      setTimerDraftSource(buildTimerDraftFromStepTimer(timerDef, data));
+      setTimersSheetView("custom");
+      setTimersSheetOpen(true);
     },
-    [cookTimers, data],
+    [cookTimers.timersByDefId, data],
   );
-
-  function handleConfirmRangeTimer() {
-    if (!rangeDraft || !data) return;
-    const { timer, selectedMinutes } = rangeDraft;
-    setRangeDraft(null);
-    void cookTimers.startTimer({
-      defId: timer.id,
-      recipeId: data.id,
-      recipeName: data.name,
-      stepIndex: timer.stepIndex,
-      label: timer.label,
-      durationSeconds: selectedMinutes * 60,
-    });
-  }
 
   function handleJumpToTimer(timer: CookTimer) {
     if (
@@ -301,52 +277,46 @@ function Cook() {
       </View>
 
       {cookTimers.isSupported ? (
-        <>
-          <TimersSheet
-            open={timersSheetOpen}
-            initialView={timersSheetView}
-            onDismiss={() => setTimersSheetOpen(false)}
-            timers={cookTimers.timers}
-            currentRecipeId={data?.id}
-            currentStepIndex={currentIndex}
-            onToggleTimer={(timerId) => {
-              void cookTimers.toggleTimer(timerId);
-            }}
-            onAdjustTimer={(timerId, delta) => {
-              void cookTimers.adjustTimer(timerId, delta);
-            }}
-            onDismissTimer={(timerId) => {
-              void cookTimers.dismissTimer(timerId);
-            }}
-            onDeleteTimer={(timerId) => {
-              void cookTimers.deleteTimer(timerId);
-            }}
-            onJumpToTimer={handleJumpToTimer}
-            onStartCustomTimer={async ({ durationSeconds, label }) => {
-              if (!data) return false;
-              return cookTimers.startTimer({
-                defId: null,
-                recipeId: data.id,
-                recipeName: data.name,
-                stepIndex: null,
-                label,
-                durationSeconds,
-              });
-            }}
-          />
-
-          <RangeTimerSheet
-            open={rangeDraft !== null}
-            draft={rangeDraft}
-            onSelectMinutes={(selectedMinutes) =>
-              setRangeDraft((prev) =>
-                prev ? { ...prev, selectedMinutes } : null,
-              )
-            }
-            onConfirm={handleConfirmRangeTimer}
-            onDismiss={() => setRangeDraft(null)}
-          />
-        </>
+        <TimersSheet
+          open={timersSheetOpen}
+          initialView={timersSheetView}
+          draftSource={timerDraftSource}
+          onDismiss={() => {
+            setTimersSheetOpen(false);
+            setTimerDraftSource(null);
+          }}
+          timers={cookTimers.timers}
+          currentRecipeId={data?.id}
+          currentStepIndex={currentIndex}
+          totalSteps={totalSteps}
+          onToggleTimer={(timerId) => {
+            void cookTimers.toggleTimer(timerId);
+          }}
+          onAdjustTimer={(timerId, delta) => {
+            void cookTimers.adjustTimer(timerId, delta);
+          }}
+          onRestartTimer={(timerId) => {
+            void cookTimers.restartTimer(timerId);
+          }}
+          onDismissTimer={(timerId) => {
+            void cookTimers.dismissTimer(timerId);
+          }}
+          onDeleteTimer={(timerId) => {
+            void cookTimers.deleteTimer(timerId);
+          }}
+          onJumpToTimer={handleJumpToTimer}
+          onStartTimer={async ({ durationSeconds, label, draftSource }) => {
+            if (!data) return false;
+            return cookTimers.startTimer({
+              defId: draftSource?.defId ?? null,
+              recipeId: draftSource?.recipeId ?? data.id,
+              recipeName: draftSource?.recipeName ?? data.name,
+              stepIndex: draftSource?.stepIndex ?? null,
+              label,
+              durationSeconds,
+            });
+          }}
+        />
       ) : null}
 
       <LogRecipe
