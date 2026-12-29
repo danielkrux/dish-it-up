@@ -93,7 +93,6 @@ function TimersSheet({
       name="cook-timers"
       open={open}
       onDismiss={onDismiss}
-      scrollable
       title={isCustom ? "New timer" : "Timers"}
       leftAction={
         canGoBackToList ? (

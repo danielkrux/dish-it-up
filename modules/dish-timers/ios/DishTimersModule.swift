@@ -1,6 +1,7 @@
 import ExpoModulesCore
 import Foundation
 import SwiftUI
+import UIKit
 
 #if canImport(AlarmKit)
 import AlarmKit
@@ -111,6 +112,26 @@ public final class DishTimersModule: Module {
 
     AsyncFunction("getAlarms") { (promise: Promise) in
       self.getAlarms(promise: promise)
+    }
+
+    View(DishDurationPickerView.self) {
+      Prop("durationSeconds") { (view: DishDurationPickerView, seconds: Int) in
+        view.setDurationSeconds(seconds)
+      }
+
+      Prop("enabled") { (view: DishDurationPickerView, enabled: Bool) in
+        view.setEnabled(enabled)
+      }
+
+      Prop("colorScheme") { (view: DishDurationPickerView, scheme: String) in
+        view.setColorScheme(scheme)
+      }
+
+      Prop("textColor") { (view: DishDurationPickerView, hex: String?) in
+        view.setTextColor(hex)
+      }
+
+      Events("onDurationChange")
     }
   }
 
@@ -367,4 +388,251 @@ public final class DishTimersModule: Module {
     ]
   }
   #endif
+}
+
+final class DishDurationPickerView: ExpoView,
+  UIPickerViewDataSource,
+  UIPickerViewDelegate,
+  UIPickerViewAccessibilityDelegate
+{
+  let onDurationChange = EventDispatcher()
+
+  private let pickerView = UIPickerView()
+  private let unitLabels: [UILabel] = [UILabel(), UILabel(), UILabel()]
+  private let rowCounts = [24, 60, 60]
+  private let digitLabelTag = 1001
+  private let rowHeight: CGFloat = 34
+  private let componentGap: CGFloat = 5
+  private let maxTotalSeconds = 23 * 3600 + 59 * 60 + 59
+
+  private var currentHours = 0
+  private var currentMinutes = 0
+  private var currentSeconds = 0
+  private var hasAppliedInitialDuration = false
+  private var resolvedTextColor: UIColor = .label
+  private var lastLayoutWidth: CGFloat = 0
+
+  public required init(appContext: AppContext? = nil) {
+    super.init(appContext: appContext)
+    clipsToBounds = true
+
+    pickerView.dataSource = self
+    pickerView.delegate = self
+    addSubview(pickerView)
+
+    let defaultTexts = ["hours", "min", "sec"]
+    for (index, label) in unitLabels.enumerated() {
+      label.text = defaultTexts[index]
+      label.font = .systemFont(ofSize: 17, weight: .semibold)
+      label.textColor = resolvedTextColor
+      label.textAlignment = .left
+      label.adjustsFontSizeToFitWidth = true
+      label.minimumScaleFactor = 0.85
+      label.isUserInteractionEnabled = false
+      label.isAccessibilityElement = false
+      addSubview(label)
+    }
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    pickerView.frame = bounds
+
+    let width = bounds.width
+    guard width > 0 else { return }
+
+    if abs(width - lastLayoutWidth) > 0.5 {
+      lastLayoutWidth = width
+      pickerView.reloadAllComponents()
+      restoreSelectedRows(animated: false)
+    }
+
+    let cw = componentWidth(for: width)
+    let x1 = bounds.midX - cw / 2
+    let x0 = x1 - cw - componentGap
+    let x2 = x1 + cw + componentGap
+    let origins = [x0, x1, x2]
+
+    for index in 0..<3 {
+      let dw = digitWidth(forComponent: index, componentWidth: cw)
+      let labelX = origins[index] + dw + 6
+      let labelW = max(24, cw - dw - 6)
+      unitLabels[index].frame = CGRect(
+        x: labelX,
+        y: bounds.midY - rowHeight / 2,
+        width: labelW,
+        height: rowHeight
+      )
+    }
+  }
+
+  func setDurationSeconds(_ totalSeconds: Int) {
+    let clamped = max(0, min(maxTotalSeconds, totalSeconds))
+    let hours = clamped / 3600
+    let minutes = (clamped % 3600) / 60
+    let seconds = clamped % 60
+
+    let animated = hasAppliedInitialDuration
+    currentHours = hours
+    currentMinutes = minutes
+    currentSeconds = seconds
+    restoreSelectedRows(animated: animated)
+    updateHourLabel()
+    hasAppliedInitialDuration = true
+  }
+
+  func setEnabled(_ enabled: Bool) {
+    pickerView.isUserInteractionEnabled = enabled
+    alpha = enabled ? 1.0 : 0.5
+  }
+
+  func setColorScheme(_ scheme: String) {
+    switch scheme {
+    case "dark":
+      overrideUserInterfaceStyle = .dark
+    case "light":
+      overrideUserInterfaceStyle = .light
+    default:
+      overrideUserInterfaceStyle = .unspecified
+    }
+  }
+
+  func setTextColor(_ hex: String?) {
+    let nextColor = Self.parseHexColor(hex) ?? .label
+    guard nextColor != resolvedTextColor else { return }
+    resolvedTextColor = nextColor
+    for label in unitLabels {
+      label.textColor = resolvedTextColor
+    }
+    pickerView.reloadAllComponents()
+    restoreSelectedRows(animated: false)
+  }
+
+  // MARK: - UIPickerViewDataSource
+
+  func numberOfComponents(in pickerView: UIPickerView) -> Int {
+    return 3
+  }
+
+  func pickerView(_ pickerView: UIPickerView, numberOfRowsInComponent component: Int) -> Int {
+    return rowCounts[component]
+  }
+
+  // MARK: - UIPickerViewDelegate
+
+  func pickerView(_ pickerView: UIPickerView, widthForComponent component: Int) -> CGFloat {
+    return componentWidth(for: bounds.width)
+  }
+
+  func pickerView(_ pickerView: UIPickerView, rowHeightForComponent component: Int) -> CGFloat {
+    return rowHeight
+  }
+
+  func pickerView(
+    _ pickerView: UIPickerView,
+    viewForRow row: Int,
+    forComponent component: Int,
+    reusing view: UIView?
+  ) -> UIView {
+    let cw = componentWidth(for: bounds.width)
+    let dw = digitWidth(forComponent: component, componentWidth: cw)
+
+    let container: UIView
+    let numberLabel: UILabel
+
+    if let reused = view, let existingLabel = reused.viewWithTag(digitLabelTag) as? UILabel {
+      container = reused
+      numberLabel = existingLabel
+    } else {
+      container = UIView(frame: CGRect(x: 0, y: 0, width: cw, height: rowHeight))
+      let label = UILabel()
+      label.tag = digitLabelTag
+      label.font = .monospacedDigitSystemFont(ofSize: 23, weight: .regular)
+      label.textAlignment = .right
+      container.addSubview(label)
+      numberLabel = label
+    }
+
+    container.frame = CGRect(x: 0, y: 0, width: cw, height: rowHeight)
+    numberLabel.frame = CGRect(x: 0, y: 0, width: dw, height: rowHeight)
+    numberLabel.textColor = resolvedTextColor
+    numberLabel.text = "\(row)"
+
+    return container
+  }
+
+  func pickerView(_ pickerView: UIPickerView, didSelectRow row: Int, inComponent component: Int) {
+    currentHours = pickerView.selectedRow(inComponent: 0)
+    currentMinutes = pickerView.selectedRow(inComponent: 1)
+    currentSeconds = pickerView.selectedRow(inComponent: 2)
+    updateHourLabel()
+
+    let totalSeconds = currentHours * 3600 + currentMinutes * 60 + currentSeconds
+    onDurationChange(["durationSeconds": totalSeconds])
+  }
+
+  // MARK: - UIPickerViewAccessibilityDelegate
+
+  func pickerView(
+    _ pickerView: UIPickerView,
+    accessibilityLabelForComponent component: Int
+  ) -> String? {
+    switch component {
+    case 0: return "Hours"
+    case 1: return "Minutes"
+    case 2: return "Seconds"
+    default: return nil
+    }
+  }
+
+  // MARK: - Helpers
+
+  private func componentWidth(for totalWidth: CGFloat) -> CGFloat {
+    return max(88, floor((totalWidth - 24) / 3))
+  }
+
+  private func digitWidth(forComponent component: Int, componentWidth: CGFloat) -> CGFloat {
+    let ratio: CGFloat = component == 0 ? 0.36 : 0.42
+    return floor(componentWidth * ratio)
+  }
+
+  private func restoreSelectedRows(animated: Bool) {
+    let targets = [currentHours, currentMinutes, currentSeconds]
+    for (component, target) in targets.enumerated() {
+      if pickerView.selectedRow(inComponent: component) != target {
+        pickerView.selectRow(target, inComponent: component, animated: animated)
+      }
+    }
+  }
+
+  private func updateHourLabel() {
+    unitLabels[0].text = currentHours == 1 ? "hour" : "hours"
+  }
+
+  private static func parseHexColor(_ rawHex: String?) -> UIColor? {
+    guard let rawHex else { return nil }
+    let trimmed = rawHex.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("#") else { return nil }
+
+    let hex = String(trimmed.dropFirst())
+    var value: UInt64 = 0
+    guard Scanner(string: hex).scanHexInt64(&value) else { return nil }
+
+    let r, g, b, a: CGFloat
+    switch hex.count {
+    case 6:
+      r = CGFloat((value >> 16) & 0xFF) / 255.0
+      g = CGFloat((value >> 8) & 0xFF) / 255.0
+      b = CGFloat(value & 0xFF) / 255.0
+      a = 1.0
+    case 8:
+      r = CGFloat((value >> 24) & 0xFF) / 255.0
+      g = CGFloat((value >> 16) & 0xFF) / 255.0
+      b = CGFloat((value >> 8) & 0xFF) / 255.0
+      a = CGFloat(value & 0xFF) / 255.0
+    default:
+      return nil
+    }
+    return UIColor(red: r, green: g, blue: b, alpha: a)
+  }
 }

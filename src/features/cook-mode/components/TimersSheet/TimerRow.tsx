@@ -7,10 +7,7 @@ import Text from "~/components/Text";
 import { useAppTheme } from "~/hooks/useThemeConfig";
 import { cn } from "~/utils/tailwind";
 import { type CookTimer, formatShortClock } from "../../timerTypes";
-import {
-  getTimerRemainingRatio,
-  getTimerRowContext,
-} from "../../timerUtils";
+import { getTimerRemainingRatio, getTimerRowContext } from "../../timerUtils";
 import TimerRowMenu from "./TimerRowMenu";
 
 const DIAL_SIZE = 54;
@@ -121,8 +118,8 @@ function TimerRow({
   const context = getTimerRowContext(timer, { showRecipeName });
 
   return (
-    <View className={cn("py-3.5", showDivider && "border-b border-border")}>
-      <View className="mb-2 flex-row items-start justify-between gap-2">
+    <View className={cn("pb-4", showDivider && "border-b border-border")}>
+      <View className="mb-2 flex-row items-center justify-between gap-2">
         <Pressable
           disabled={!canJump}
           accessibilityRole={canJump ? "button" : undefined}
@@ -132,34 +129,32 @@ function TimerRow({
               : undefined
           }
           onPress={onJump}
-          className="flex-1 min-w-0 justify-center"
+          className="flex-1 flex-row min-w-0 gap-4"
           style={{ opacity: 1 }}
         >
           <Text variant="headline" numberOfLines={2}>
             {timer.label}
           </Text>
-          {context ? (
-            <View className="mt-0.5 flex-row items-center gap-1">
-              <Text
-                variant="caption"
-                tone={isDone ? "highlight" : "secondary"}
-                numberOfLines={1}
-              >
-                {context}
-              </Text>
-              {canJump ? (
-                <Icon
-                  name="ChevronRight"
-                  size={14}
-                  color={
-                    isDone
-                      ? appTheme.colors.highlightForeground
-                      : appTheme.colors.muted
-                  }
-                />
-              ) : null}
-            </View>
-          ) : null}
+          <View className="flex-row items-center gap-1">
+            <Text
+              variant="caption"
+              tone={isDone ? "highlight" : "secondary"}
+              numberOfLines={1}
+            >
+              {context}
+            </Text>
+            {canJump ? (
+              <Icon
+                name="ChevronRight"
+                size={14}
+                color={
+                  isDone
+                    ? appTheme.colors.highlightForeground
+                    : appTheme.colors.muted
+                }
+              />
+            ) : null}
+          </View>
         </Pressable>
 
         {!isDone ? (
@@ -174,7 +169,7 @@ function TimerRow({
       </View>
 
       <View className="flex-row items-center gap-2.5">
-        <View className="flex-1 min-w-0">
+        <View className="flex-1">
           <Text
             variant="display"
             weight="bold"

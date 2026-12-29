@@ -1,5 +1,10 @@
-import { type EventSubscription, requireOptionalNativeModule } from "expo";
-import { Platform } from "react-native";
+import {
+  type EventSubscription,
+  requireNativeView,
+  requireOptionalNativeModule,
+} from "expo";
+import type { ComponentType } from "react";
+import { Platform, type ViewProps } from "react-native";
 
 export type TimerAvailability = "available" | "unsupportedOS" | "unavailable" | "nativeModuleMissing";
 
@@ -140,4 +145,47 @@ export function addNativeAlarmsListener(
   return () => {
     subscription.remove();
   };
+}
+
+export type DishDurationPickerViewProps = ViewProps & {
+  durationSeconds: number;
+  enabled?: boolean;
+  colorScheme?: "light" | "dark";
+  textColor?: string;
+  onDurationChange?: (event: {
+    nativeEvent: { durationSeconds: number };
+  }) => void;
+};
+
+type ExpoGlobalWithViewConfig = {
+  getViewConfig?: (moduleName: string, viewName?: string) => unknown;
+};
+
+const DURATION_PICKER_VIEW_NAME = "DishDurationPickerView";
+
+let cachedDurationPickerView: ComponentType<DishDurationPickerViewProps> | null =
+  null;
+
+export function isNativeDurationPickerAvailable(): boolean {
+  if (Platform.OS !== "ios" || !nativeModule) return false;
+  const expoGlobal = (globalThis as { expo?: ExpoGlobalWithViewConfig }).expo;
+  if (typeof expoGlobal?.getViewConfig !== "function") return false;
+  try {
+    return (
+      expoGlobal.getViewConfig("DishTimers", DURATION_PICKER_VIEW_NAME) != null
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function getNativeDurationPickerView(): ComponentType<DishDurationPickerViewProps> | null {
+  if (!isNativeDurationPickerAvailable()) return null;
+  if (!cachedDurationPickerView) {
+    cachedDurationPickerView = requireNativeView<DishDurationPickerViewProps>(
+      "DishTimers",
+      DURATION_PICKER_VIEW_NAME
+    );
+  }
+  return cachedDurationPickerView;
 }

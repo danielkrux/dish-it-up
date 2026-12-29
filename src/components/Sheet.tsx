@@ -15,7 +15,6 @@ import { Keyboard, ScrollView, View } from "react-native";
 
 import { SheetCloseButton } from "~/components/SheetCloseButton";
 import Text from "~/components/Text";
-import useSafeAreaInsets from "~/hooks/useSafeAreaInsets";
 import { useAppTheme } from "~/hooks/useThemeConfig";
 
 export async function presentSheet(name: string, index?: number) {
@@ -76,7 +75,6 @@ export function Sheet({
   const internalScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const isPresentedRef = useRef(false);
   const appTheme = useAppTheme();
-  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (open === undefined) return;
@@ -175,7 +173,7 @@ export function Sheet({
           {children}
         </ScrollView>
       ) : (
-        <View className="px-5 pt-1">{children}</View>
+        <View className="px-4 pt-1">{children}</View>
       )}
     </TrueSheet>
   );

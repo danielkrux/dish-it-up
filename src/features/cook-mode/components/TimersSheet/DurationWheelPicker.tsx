@@ -1,11 +1,12 @@
 import { Host, Picker, Row } from "@expo/ui";
-import { Text } from "@expo/ui/swift-ui";
 import { View } from "react-native";
 
+import Text from "~/components/Text";
 import {
   splitDurationSeconds,
   updateDurationUnit,
 } from "~/features/cook-mode/timerUtils";
+import { useAppTheme } from "~/hooks/useThemeConfig";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
@@ -22,11 +23,28 @@ function DurationWheelPicker({
   onChangeDuration,
   enabled = true,
 }: DurationWheelPickerProps) {
+  const appTheme = useAppTheme();
   const { hours, minutes, seconds } = splitDurationSeconds(durationSeconds);
 
   return (
     <View className="mb-3">
-      <Host matchContents={{ vertical: true }} style={{ width: "100%" }}>
+      <View className="mb-1 flex-row">
+        <Text variant="footnote" tone="secondary" className="flex-1 text-center">
+          Hours
+        </Text>
+        <Text variant="footnote" tone="secondary" className="flex-1 text-center">
+          Min
+        </Text>
+        <Text variant="footnote" tone="secondary" className="flex-1 text-center">
+          Sec
+        </Text>
+      </View>
+
+      <Host
+        matchContents={{ vertical: true }}
+        colorScheme={appTheme.colorScheme}
+        style={{ width: "100%" }}
+      >
         <Row alignment="center">
           <Picker
             appearance="wheel"
@@ -40,10 +58,9 @@ function DurationWheelPicker({
             }
           >
             {HOURS.map((h) => (
-              <Picker.Item key={h} label={`${h}`} value={h} />
+              <Picker.Item key={h} label={`${h} hr`} value={h} />
             ))}
           </Picker>
-          <Text>hours</Text>
 
           <Picker
             appearance="wheel"
@@ -57,10 +74,9 @@ function DurationWheelPicker({
             }
           >
             {MINUTES.map((m) => (
-              <Picker.Item key={m} label={`${m}`} value={m} />
+              <Picker.Item key={m} label={`${m} min`} value={m} />
             ))}
           </Picker>
-          <Text>min</Text>
 
           <Picker
             appearance="wheel"
@@ -74,10 +90,9 @@ function DurationWheelPicker({
             }
           >
             {SECONDS.map((s) => (
-              <Picker.Item key={s} label={`${s}`} value={s} />
+              <Picker.Item key={s} label={`${s} sec`} value={s} />
             ))}
           </Picker>
-          <Text>sec</Text>
         </Row>
       </Host>
     </View>

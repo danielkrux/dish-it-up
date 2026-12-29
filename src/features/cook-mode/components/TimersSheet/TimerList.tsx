@@ -46,7 +46,7 @@ function TimerList({
       timers.some((t) => t.recipeId !== currentRecipeId));
 
   return (
-    <View>
+    <View className="gap-3">
       {timers.map((timer) => {
         const canJump = isTimerStepReachable(
           timer,
