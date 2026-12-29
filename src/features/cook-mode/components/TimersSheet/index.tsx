@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import Button from "~/components/Button";
 import IconButton from "~/components/IconButton";
 import { Sheet } from "~/components/Sheet";
 import type { CookTimer } from "../../timerTypes";
@@ -71,29 +72,13 @@ function TimersSheet({
           />
         ) : undefined
       }
-      scrollable={!isCustom}
-      // footer={
-      //   !isCustom ? (
-      //     <Pressable
-      //       haptic="selection"
-      //       accessibilityRole="button"
-      //       accessibilityLabel="New timer"
-      //       onPress={() => setView("custom")}
-      //       pressedOpacity={0.75}
-      //       className="min-h-[48px] flex-row items-center gap-2 pb-1"
-      //     >
-      //       <Icon
-      //         name="Plus"
-      //         size={20}
-      //         strokeWidth={2.4}
-      //         color={appTheme.colors.accent}
-      //       />
-      //       <Text className="font-body-bold text-[16px] text-accent">
-      //         New timer
-      //       </Text>
-      //     </Pressable>
-      //   ) : undefined
-      // }
+      footer={
+        !isCustom ? (
+          <Button onPress={() => setView("custom")} fullWidth size="md">
+            New timer
+          </Button>
+        ) : undefined
+      }
     >
       {isCustom ? (
         <CustomTimerForm

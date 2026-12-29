@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dish It Up — Cook Mode Redesign Mockup</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "Fraunces";
+      src: url("assets/fraunces.ttf") format("truetype");
+      font-weight: 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "DM Sans";
+      src: url("assets/regular.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "DM Sans";
+      src: url("assets/bold.ttf") format("truetype");
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    :root {
+      --background: #F5EDDF;
+      --card: #FFFBF5;
+      --foreground: #30251C;
+      --muted-foreground: #655840;
+      --border: #D6C5A6;
+      --card-border: #E5D9C3;
+      --primary: #38704B;
+      --primary-foreground: #FFFFFF;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #171513;
+        --card: #211F1D;
+        --foreground: #FFF7E9;
+        --muted-foreground: #C9BFB4;
+        --border: #3E3934;
+        --card-border: #34302D;
+        --primary: #AFBF75;
+        --primary-foreground: #22280F;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Device theme palettes (exact Dish It Up sagePalette tokens) */
+    .diu-device {
+      --diu-bg: #F6EBD5;
+      --diu-surface: #EBDDC2;
+      --diu-fg: #30251C;
+      --diu-muted: #655840;
+      --diu-border: #D6C5A6;
+      --diu-primary: #38704B;
+      --diu-on-primary: #FFFFFF;
+      --diu-accent: #326443;
+      --diu-highlight: #FFEAAB;
+      --diu-highlight-surface: #FFF4D5;
+      --diu-highlight-fg: #704712;
+      --diu-ready: #FFDF91;
+      --diu-on-ready: #563609;
+      --diu-danger: #B52420;
+      --diu-on-danger: #FFFFFF;
+      --diu-scrim: rgba(48, 37, 28, 0.36);
+      --diu-card-shadow: 0 2px 10px rgba(48, 37, 28, 0.06);
+      --diu-primary-soft: rgba(56, 112, 75, 0.12);
+      --diu-primary-soft-strong: rgba(56, 112, 75, 0.20);
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    }
+
+    .diu-device[data-theme="dark"] {
+      --diu-bg: #211F1D;
+      --diu-surface: #34302D;
+      --diu-fg: #FFF7E9;
+      --diu-muted: #C9BFB4;
+      --diu-border: #49433E;
+      --diu-primary: #AFBF75;
+      --diu-on-primary: #22280F;
+      --diu-accent: #C2CE8E;
+      --diu-highlight: #74531F;
+      --diu-highlight-surface: #392F21;
+      --diu-highlight-fg: #FFE29B;
+      --diu-ready: #59401C;
+      --diu-on-ready: #FFE2A1;
+      --diu-danger: #FF9284;
+      --diu-on-danger: #361008;
+      --diu-scrim: rgba(0, 0, 0, 0.56);
+      --diu-card-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+      --diu-primary-soft: rgba(175, 191, 117, 0.15);
+      --diu-primary-soft-strong: rgba(175, 191, 117, 0.24);
+    }
+
+    .diu-display {
+      font-family: "Fraunces", Georgia, serif;
+      letter-spacing: -0.01em;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Locked radius scale: 12px controls, 16px cards, 9999px pills */
+    .r-control { border-radius: 12px; }
+    .r-card { border-radius: 16px; }
+    .r-pill { border-radius: 9999px; }
+
+    /* Hardware frame */
+    .phone-frame {
+      width: 390px;
+      max-width: 100%;
+      height: 812px;
+      border-radius: 48px;
+      padding: 10px;
+      background: #171615;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      transition: width 260ms cubic-bezier(0.23, 1, 0.32, 1), border-radius 260ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .tablet-frame {
+      width: 740px;
+      max-width: 100%;
+      height: 660px;
+      border-radius: 28px;
+      padding: 12px;
+      background: #171615;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      transition: width 260ms cubic-bezier(0.23, 1, 0.32, 1), border-radius 260ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .device-screen {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      background: var(--diu-bg);
+      color: var(--diu-fg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-frame .device-screen { border-radius: 38px; }
+    .tablet-frame .device-screen { border-radius: 18px; }
+
+    /* Thin custom scrollbar inside device */
+    .diu-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .diu-scroll::-webkit-scrollbar-thumb {
+      background: var(--diu-border);
+      border-radius: 9999px;
+    }
+    .diu-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Inline prose highlights */
+    .diu-ing-mark {
+      background: var(--diu-highlight-surface);
+      border-bottom: 2px solid var(--diu-highlight);
+      color: var(--diu-fg);
+      font-weight: 700;
+      padding: 0 3px;
+      border-radius: 5px;
+    }
+
+    .diu-time-link {
+      color: var(--diu-accent);
+      font-weight: 700;
+      background: var(--diu-primary-soft);
+      border-bottom: 2px solid var(--diu-accent);
+      padding: 0 5px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: opacity 120ms ease, background 120ms ease;
+    }
+    .diu-time-link:hover {
+      background: var(--diu-primary-soft-strong);
+    }
+    .diu-time-link:active {
+      opacity: 0.72;
+    }
+
+    /* Pulse highlight when tapping inline time phrase */
+    @keyframes timerCardPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 var(--diu-primary); }
+      35% { transform: scale(1.015); box-shadow: 0 0 0 5px var(--diu-primary-soft-strong); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+    }
+    .timer-pulse {
+      animation: timerCardPulse 520ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    /* Step slide transitions */
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-26px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .step-enter-next {
+      animation: slideInRight 240ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .step-enter-prev {
+      animation: slideInLeft 240ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    /* Sheet transition */
+    @keyframes sheetSlideUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .sheet-backdrop {
+      animation: fadeIn 180ms ease-out;
+      background: var(--diu-scrim);
+    }
+    .sheet-panel {
+      animation: sheetSlideUp 260ms cubic-bezier(0.23, 1, 0.32, 1);
+      background: var(--diu-bg);
+      border-top: 1px solid var(--diu-border);
+      border-radius: 24px 24px 0 0;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18);
+    }
+    .tablet-frame .sheet-panel {
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+      border-left: 1px solid var(--diu-border);
+      border-right: 1px solid var(--diu-border);
+    }
+
+    @keyframes toastPop {
+      from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .diu-toast {
+      animation: toastPop 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .live-dot {
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes readyShake {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-10deg); }
+      40% { transform: rotate(10deg); }
+      60% { transform: rotate(-6deg); }
+      80% { transform: rotate(6deg); }
+    }
+    .bell-ring {
+      animation: readyShake 1.2s ease-in-out infinite;
+    }
+
+    .pressable {
+      transition: transform 110ms ease-out, opacity 110ms ease-out;
+      cursor: pointer;
+    }
+    .pressable:active {
+      transform: scale(0.97);
+      opacity: 0.86;
+    }
+
+    .swipe-area {
+      touch-action: pan-y;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-[1280px] mx-auto px-4 py-5 space-y-5">
+
+    <!-- Top Showcase Header & Controls -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-semibold tracking-tight">Dish It Up — Cook Mode Redesign Mockup</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">Interactive</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">
+            Tap steps, swipe left/right (or use ←/→ keys), start/pause timers, check ingredients, and open the top-bar sheets.
+          </p>
+        </div>
+
+        <!-- Device & Theme toggles -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex p-1 rounded-xl border border-[var(--border)] bg-[var(--background)]" role="group" aria-label="Device layout">
+            <button id="btn-device-phone" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer">Phone</button>
+            <button id="btn-device-tablet" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer">Tablet</button>
+          </div>
+          <div class="inline-flex p-1 rounded-xl border border-[var(--border)] bg-[var(--background)]" role="group" aria-label="App theme">
+            <button id="btn-theme-light" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer">Light (Sage)</button>
+            <button id="btn-theme-dark" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer">Dark (Sage)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo Scenarios -->
+      <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
+        <span class="text-xs font-medium text-[var(--muted-foreground)] mr-1">Demo scenarios:</span>
+        <button id="btn-scen-default" type="button" class="scen-btn px-3 py-1.5 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer">
+          Step 3: Range timer
+        </button>
+        <button id="btn-scen-zero" type="button" class="scen-btn px-3 py-1.5 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer">
+          Step 1: Zero ingredients
+        </button>
+        <button id="btn-scen-multi" type="button" class="scen-btn px-3 py-1.5 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer">
+          Multi-timer active
+        </button>
+        <button id="btn-scen-done" type="button" class="scen-btn px-3 py-1.5 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer">
+          Trigger timer done
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage: Device Frame + Contextual Design Notes -->
+    <main class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
+
+      <!-- Simulated Device Wrapper -->
+      <div class="w-full lg:w-auto flex justify-center overflow-x-auto pb-2">
+        <div id="device-frame" class="phone-frame diu-device shrink-0" data-theme="light">
+          <div class="device-screen">
+            <!-- Status Bar / Dynamic Island -->
+            <div id="status-bar" class="shrink-0 flex items-center justify-between px-6 pt-3 pb-1 text-xs font-semibold tabular select-none" style="color: var(--diu-fg);">
+              <span id="status-time">19:42</span>
+              <div id="dynamic-island" class="w-[104px] h-[28px] rounded-full bg-black flex items-center justify-center">
+                <div class="w-2.5 h-2.5 rounded-full bg-[#1a1a1d] ml-auto mr-3"></div>
+              </div>
+              <div class="flex items-center gap-1.5" aria-hidden="true">
+                <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+                  <rect x="0" y="7" width="3" height="4" rx="1"/>
+                  <rect x="4.3" y="5" width="3" height="6" rx="1"/>
+                  <rect x="8.6" y="2.5" width="3" height="8.5" rx="1"/>
+                  <rect x="13" y="0" width="3" height="11" rx="1"/>
+                </svg>
+                <svg width="22" height="11" viewBox="0 0 22 11" fill="none">
+                  <rect x="0.75" y="0.75" width="18" height="9.5" rx="2.5" stroke="currentColor" stroke-width="1.2" opacity="0.6"/>
+                  <rect x="2.2" y="2.2" width="13.5" height="6.6" rx="1.2" fill="currentColor"/>
+                  <path d="M20 3.7V7.3C20.8 7 21.3 6.3 21.3 5.5C21.3 4.7 20.8 4 20 3.7Z" fill="currentColor" opacity="0.6"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- App Header -->
+            <div id="cook-header" class="shrink-0 px-4 pt-1 pb-3"></div>
+
+            <!-- Body (Single column on Phone, Split pane on Tablet) -->
+            <div id="cook-body" class="flex-1 min-h-0 flex overflow-hidden"></div>
+
+            <!-- Ambient Multi-Timer Rail / Done Banner -->
+            <div id="cook-rail" class="shrink-0"></div>
+
+            <!-- Sticky Bottom Nav -->
+            <div id="cook-footer" class="shrink-0 px-4 pt-2.5 pb-2"></div>
+
+            <!-- Home Indicator -->
+            <div class="shrink-0 flex justify-center pb-2 pt-1">
+              <div class="w-32 h-[4.5px] rounded-full" style="background: var(--diu-fg); opacity: 0.25;"></div>
+            </div>
+
+            <!-- In-Device Toast -->
+            <div id="device-toast" class="pointer-events-none absolute top-14 left-4 right-4 z-50 flex justify-center"></div>
+
+            <!-- In-Device Sheet Overlay -->
+            <div id="device-sheet" class="absolute inset-0 z-40 hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contextual "What Changed Here" Sidebar -->
+      <aside class="w-full lg:w-[340px] shrink-0 space-y-4">
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">What changed here</h2>
+            <span id="notes-context-badge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Step 3</span>
+          </div>
+          <ul id="notes-list" class="space-y-2.5 text-xs leading-relaxed"></ul>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-sm font-semibold">Try these flows</h3>
+          <div class="grid grid-cols-1 gap-2 text-xs">
+            <button type="button" data-quick-action="open-steps" class="text-left px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer flex items-center justify-between">
+              <span>Open <strong>Step 3 of 6 ▾</strong> overview sheet</span>
+              <span class="text-[var(--muted-foreground)]">→</span>
+            </button>
+            <button type="button" data-quick-action="open-ingredients" class="text-left px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer flex items-center justify-between">
+              <span>Open <strong>All Ingredients</strong> sheet</span>
+              <span class="text-[var(--muted-foreground)]">→</span>
+            </button>
+            <button type="button" data-quick-action="open-timers" class="text-left px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer flex items-center justify-between">
+              <span>Open <strong>Timers</strong> sheet &amp; <strong>+ New</strong></span>
+              <span class="text-[var(--muted-foreground)]">→</span>
+            </button>
+            <button type="button" data-quick-action="open-new-timer" class="text-left px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:opacity-85 transition cursor-pointer flex items-center justify-between">
+              <span>Jump straight to <strong>New timer</strong> form</span>
+              <span class="text-[var(--muted-foreground)]">→</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2">
+          <h3 class="text-sm font-semibold">Locked design tokens</h3>
+          <div class="grid grid-cols-2 gap-2 text-xs text-[var(--muted-foreground)]">
+            <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--foreground)] font-medium">Radii</div>
+              <div>12px controls · 16px cards · full pills</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--foreground)] font-medium">Tap targets</div>
+              <div>≥ 44px chrome · 48px rows &amp; CTAs</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--foreground)] font-medium">Numerals</div>
+              <div class="tabular">tabular-nums on all clocks &amp; qty</div>
+            </div>
+            <div class="p-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <div class="text-[var(--foreground)] font-medium">Intent labels</div>
+              <div>"Finish cooking" everywhere</div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Recipe Data: Creamy Tomato & Basil Rigatoni (6 steps, 9 ingredients)
+    // =========================================================================
+    const RECIPE = {
+      name: "Creamy Tomato & Basil Rigatoni",
+      ingredients: [
+        { id: "ing-oil", qty: "3 tbsp", name: "Olive oil" },
+        { id: "ing-garlic", qty: "4 cloves", name: "Garlic, thinly sliced" },
+        { id: "ing-pepper", qty: "½ tsp", name: "Red pepper flakes" },
+        { id: "ing-tomatoes", qty: "800 g", name: "Crushed tomatoes" },
+        { id: "ing-oregano", qty: "1 tsp", name: "Dried oregano & salt" },
+        { id: "ing-rigatoni", qty: "450 g", name: "Rigatoni" },
+        { id: "ing-butter", qty: "30 g", name: "Unsalted butter" },
+        { id: "ing-parmesan", qty: "60 g", name: "Parmesan, finely grated" },
+        { id: "ing-basil", qty: "1 bunch", name: "Fresh basil, torn" },
+      ],
+    };
+
+    const STEPS = [
+      {
+        index: 0,
+        text: "Bring a large pot of generously salted water to a rolling boil over high heat.",
+        ingredientIds: [],
+        ingredientPhrases: [],
+        timerDef: null,
+        preview: "Bring a large pot of generously salted water to a rolling boil…",
+      },
+      {
+        index: 1,
+        text: "Heat the olive oil in a wide skillet over medium heat. Add the sliced garlic and red pepper flakes and sauté for 2 minutes until fragrant, without browning.",
+        ingredientIds: ["ing-oil", "ing-garlic", "ing-pepper"],
+        ingredientPhrases: ["olive oil", "sliced garlic", "red pepper flakes"],
+        timerDef: {
+          id: "def-step-2",
+          stepIndex: 1,
+          label: "Sauté garlic",
+          matchText: "2 minutes",
+          choicesSeconds: [],
+          defaultSeconds: 120,
+        },
+        preview: "Heat the olive oil in a wide skillet. Sauté garlic and red pepper…",
+      },
+      {
+        index: 2,
+        text: "Pour in the crushed tomatoes and oregano, season with salt and a pinch of red pepper flakes, and simmer gently for 15–20 minutes until thickened and glossy.",
+        ingredientIds: ["ing-tomatoes", "ing-oregano", "ing-pepper"],
+        ingredientPhrases: ["crushed tomatoes", "oregano", "salt", "red pepper flakes"],
+        timerDef: {
+          id: "def-step-3",
+          stepIndex: 2,
+          label: "Simmer sauce",
+          matchText: "15–20 minutes",
+          choicesSeconds: [15 * 60, 18 * 60, 20 * 60],
+          defaultSeconds: 15 * 60,
+        },
+        preview: "Pour in the crushed tomatoes and oregano, simmer 15–20 minutes…",
+      },
+      {
+        index: 3,
+        text: "Cook the rigatoni in the boiling water for 9–11 minutes until al dente. Scoop out a mug of pasta water before draining.",
+        ingredientIds: ["ing-rigatoni"],
+        ingredientPhrases: ["rigatoni"],
+        timerDef: {
+          id: "def-step-4",
+          stepIndex: 3,
+          label: "Cook rigatoni",
+          matchText: "9–11 minutes",
+          choicesSeconds: [9 * 60, 10 * 60, 11 * 60],
+          defaultSeconds: 9 * 60,
+        },
+        preview: "Cook the rigatoni in the boiling water for 9–11 minutes until al dente…",
+      },
+      {
+        index: 4,
+        text: "Toss the drained pasta into the sauce with butter, grated parmesan, and torn fresh basil, adding splashes of pasta water until silky.",
+        ingredientIds: ["ing-butter", "ing-parmesan", "ing-basil"],
+        ingredientPhrases: ["butter", "grated parmesan", "fresh basil"],
+        timerDef: null,
+        preview: "Toss drained pasta into the sauce with butter, parmesan, and basil…",
+      },
+      {
+        index: 5,
+        text: "Let the pasta rest off the heat for 2 minutes so the sauce clings, then serve immediately with extra parmesan.",
+        ingredientIds: ["ing-parmesan"],
+        ingredientPhrases: ["parmesan"],
+        timerDef: {
+          id: "def-step-6",
+          stepIndex: 5,
+          label: "Rest pasta",
+          matchText: "2 minutes",
+          choicesSeconds: [],
+          defaultSeconds: 120,
+        },
+        preview: "Let the pasta rest off the heat for 2 minutes, then serve…",
+      },
+    ];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    let state = {
+      device: "phone",        // "phone" | "tablet"
+      theme: "light",         // "light" | "dark"
+      stepIndex: 2,           // 0-based (Step 3 default)
+      stepAnim: "",           // "" | "next" | "prev"
+      checkedIds: new Set(["ing-oil", "ing-garlic"]),
+      selectedRangeChoice: {
+        "def-step-3": 15 * 60,
+        "def-step-4": 9 * 60,
+      },
+      timers: [],
+      nextTimerSeq: 10,
+      sheet: null,            // null | "steps" | "ingredients" | "timers" | "new-timer" | "finish"
+      customForm: {
+        hours: 0,
+        minutes: 10,
+        seconds: 0,
+        label: "",
+      },
+      activeScenario: "default",
+      pulseStepTimer: false,
+      toast: null,
+    };
+
+    let toastTimeout = null;
+    let pulseTimeout = null;
+
+    // =========================================================================
+    // Inline SVG Icons (single consistent stroke family, zero emoji chrome)
+    // =========================================================================
+    function icon(name, size = 18, strokeWidth = 2) {
+      const s = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"`;
+      switch (name) {
+        case "x":
+          return `<svg ${s}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
+        case "chevron-down":
+          return `<svg ${s}><path d="m6 9 6 6 6-6"/></svg>`;
+        case "chevron-right":
+          return `<svg ${s}><path d="m9 18 6-6-6-6"/></svg>`;
+        case "arrow-left":
+          return `<svg ${s}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>`;
+        case "arrow-right":
+          return `<svg ${s}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`;
+        case "timer":
+          return `<svg ${s}><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>`;
+        case "list":
+          return `<svg ${s}><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>`;
+        case "play":
+          return `<svg ${s} fill="currentColor" stroke="none"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>`;
+        case "pause":
+          return `<svg ${s} fill="currentColor" stroke="none"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>`;
+        case "check":
+          return `<svg ${s}><path d="M20 6 9 17l-5-5"/></svg>`;
+        case "plus":
+          return `<svg ${s}><path d="M5 12h14"/><path d="M12 5v14"/></svg>`;
+        case "minus":
+          return `<svg ${s}><path d="M5 12h14"/></svg>`;
+        case "trash":
+          return `<svg ${s}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>`;
+        case "bell":
+          return `<svg ${s}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
+        case "sparkles":
+          return `<svg ${s}><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z"/></svg>`;
+        case "undo":
+          return `<svg ${s}><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`;
+        default:
+          return "";
+      }
+    }
+
+    // =========================================================================
+    // Formatting Helpers
+    // =========================================================================
+    function formatClock(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+      }
+      return `${m}:${String(sec).padStart(2, "0")}`;
+    }
+
+    function formatChoiceLabel(seconds) {
+      if (seconds < 60) return `${seconds}s`;
+      if (seconds % 3600 === 0) return `${seconds / 3600}h`;
+      if (seconds > 3600) {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.round((seconds % 3600) / 60);
+        return `${h}h ${m}m`;
+      }
+      return `${Math.round(seconds / 60)}m`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // Scenarios & Toast Helpers
+    // =========================================================================
+    function applyScenario(name) {
+      state.activeScenario = name;
+      state.sheet = null;
+      state.stepAnim = "next";
+
+      if (name === "default") {
+        state.stepIndex = 2; // Step 3
+        state.checkedIds = new Set(["ing-oil", "ing-garlic"]);
+        state.selectedRangeChoice = { "def-step-3": 15 * 60, "def-step-4": 9 * 60 };
+        state.timers = [
+          {
+            id: "t-garlic",
+            defId: "def-step-2",
+            stepIndex: 1,
+            label: "Garlic oil",
+            totalSeconds: 300,
+            remainingSeconds: 258, // 4:18
+            status: "running",
+          },
+        ];
+      } else if (name === "zero") {
+        state.stepIndex = 0; // Step 1
+        state.checkedIds = new Set();
+        state.timers = [];
+      } else if (name === "multi") {
+        state.stepIndex = 3; // Step 4
+        state.checkedIds = new Set(["ing-oil", "ing-garlic", "ing-pepper", "ing-tomatoes", "ing-oregano"]);
+        state.selectedRangeChoice = { "def-step-3": 18 * 60, "def-step-4": 10 * 60 };
+        state.timers = [
+          {
+            id: "t-sauce",
+            defId: "def-step-3",
+            stepIndex: 2,
+            label: "Simmer sauce",
+            totalSeconds: 18 * 60,
+            remainingSeconds: 11 * 60 + 30,
+            status: "running",
+          },
+          {
+            id: "t-oven",
+            defId: null,
+            stepIndex: null,
+            label: "Warm plates",
+            totalSeconds: 10 * 60,
+            remainingSeconds: 6 * 60 + 12,
+            status: "paused",
+          },
+          {
+            id: "t-rigatoni",
+            defId: "def-step-4",
+            stepIndex: 3,
+            label: "Cook rigatoni",
+            totalSeconds: 10 * 60,
+            remainingSeconds: 7 * 60 + 44,
+            status: "running",
+          },
+        ];
+      } else if (name === "done") {
+        state.stepIndex = 2;
+        state.timers = [
+          {
+            id: "t-garlic-done",
+            defId: "def-step-2",
+            stepIndex: 1,
+            label: "Sauté garlic",
+            totalSeconds: 120,
+            remainingSeconds: 0,
+            status: "done",
+          },
+          {
+            id: "t-plates-done",
+            defId: null,
+            stepIndex: null,
+            label: "Warm plates",
+            totalSeconds: 300,
+            remainingSeconds: 0,
+            status: "done",
+          },
+          {
+            id: "t-simmer",
+            defId: "def-step-3",
+            stepIndex: 2,
+            label: "Simmer sauce",
+            totalSeconds: 15 * 60,
+            remainingSeconds: 8 * 60 + 15,
+            status: "running",
+          },
+        ];
+      }
+
+      renderAll();
+    }
+
+    function showToast(message) {
+      state.toast = message;
+      renderToast();
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        state.toast = null;
+        renderToast();
+      }, 2800);
+    }
+
+    // =========================================================================
+    // Timer Operations
+    // =========================================================================
+    function getTimerForDef(defId) {
+      if (!defId) return null;
+      return state.timers.find((t) => t.defId === defId) || null;
+    }
+
+    function getActiveTimerForStep(stepIndex) {
+      const step = STEPS[stepIndex];
+      if (!step || !step.timerDef) return null;
+      return getTimerForDef(step.timerDef.id);
+    }
+
+    function startStepTimer(step) {
+      const def = step.timerDef;
+      if (!def) return;
+      const existing = getTimerForDef(def.id);
+      if (existing) return;
+
+      const duration = def.choicesSeconds.length > 0
+        ? (state.selectedRangeChoice[def.id] || def.defaultSeconds)
+        : def.defaultSeconds;
+
+      state.timers.push({
+        id: `t-${state.nextTimerSeq++}`,
+        defId: def.id,
+        stepIndex: def.stepIndex,
+        label: def.label,
+        totalSeconds: duration,
+        remainingSeconds: duration,
+        status: "running",
+      });
+      renderDynamic();
+      showToast(`Started "${def.label}" (${formatClock(duration)})`);
+    }
+
+    function toggleTimerStatus(id) {
+      const t = state.timers.find((item) => item.id === id);
+      if (!t || t.status === "done") return;
+      t.status = t.status === "running" ? "paused" : "running";
+      renderDynamic();
+    }
+
+    function adjustTimer(id, deltaSeconds) {
+      const t = state.timers.find((item) => item.id === id);
+      if (!t) return;
+      const wasDone = t.status === "done";
+      const nextRemaining = Math.max(10, t.remainingSeconds + deltaSeconds);
+      t.remainingSeconds = nextRemaining;
+      t.totalSeconds = Math.max(wasDone ? nextRemaining : t.totalSeconds, nextRemaining);
+      if (wasDone) {
+        t.status = "running";
+        showToast(`Snoozed "${t.label}" +${Math.round(deltaSeconds / 60)} min`);
+      }
+      renderDynamic();
+    }
+
+    function dismissTimer(id) {
+      const t = state.timers.find((item) => item.id === id);
+      state.timers = state.timers.filter((item) => item.id !== id);
+      if (t) showToast(`Dismissed "${t.label}"`);
+      renderDynamic();
+    }
+
+    function dismissAllDoneTimers() {
+      const count = state.timers.filter((t) => t.status === "done").length;
+      state.timers = state.timers.filter((t) => t.status !== "done");
+      showToast(`Dismissed ${count} finished timers`);
+      renderDynamic();
+    }
+
+    function deleteTimer(id) {
+      const t = state.timers.find((item) => item.id === id);
+      state.timers = state.timers.filter((item) => item.id !== id);
+      if (t) showToast(`Deleted "${t.label}"`);
+      renderDynamic();
+    }
+
+    function startCustomTimer() {
+      const total = state.customForm.hours * 3600 + state.customForm.minutes * 60 + state.customForm.seconds;
+      const safeTotal = Math.max(10, total);
+      const label = state.customForm.label.trim() || `${formatChoiceLabel(safeTotal)} timer`;
+      state.timers.push({
+        id: `t-${state.nextTimerSeq++}`,
+        defId: null,
+        stepIndex: null,
+        label,
+        totalSeconds: safeTotal,
+        remainingSeconds: safeTotal,
+        status: "running",
+      });
+      state.customForm = { hours: 0, minutes: 10, seconds: 0, label: "" };
+      state.sheet = null;
+      renderAll();
+      showToast(`Started "${label}" (${formatClock(safeTotal)})`);
+    }
+
+    // Live 1-second tick (only updates timer clocks, not full app state in real React app!)
+    setInterval(() => {
+      let anyChanged = false;
+      let justFinished = null;
+      for (const t of state.timers) {
+        if (t.status === "running") {
+          t.remainingSeconds = Math.max(0, t.remainingSeconds - 1);
+          anyChanged = true;
+          if (t.remainingSeconds === 0) {
+            t.status = "done";
+            justFinished = t;
+          }
+        }
+      }
+      if (anyChanged) {
+        if (justFinished) {
+          renderDynamic();
+          showToast(`${justFinished.label} is done`);
+        } else {
+          patchClocksInPlace();
+        }
+      }
+    }, 1000);
+
+    // Lightweight DOM patch so inputs inside New Timer sheet never lose focus
+    function patchClocksInPlace() {
+      document.querySelectorAll("[data-timer-clock]").forEach((el) => {
+        const id = el.getAttribute("data-timer-clock");
+        const t = state.timers.find((item) => item.id === id);
+        if (t) el.textContent = formatClock(t.remainingSeconds);
+      });
+      document.querySelectorAll("[data-timer-bar]").forEach((el) => {
+        const id = el.getAttribute("data-timer-bar");
+        const t = state.timers.find((item) => item.id === id);
+        if (t) {
+          const pct = t.totalSeconds > 0 ? Math.max(0, Math.min(100, ((t.totalSeconds - t.remainingSeconds) / t.totalSeconds) * 100)) : 100;
+          el.style.width = `${pct}%`;
+        }
+      });
+    }
+
+    // =========================================================================
+    // Navigation & Instruction Highlighting
+    // =========================================================================
+    function goToStep(nextIndex, closeSheet = false) {
+      const clamped = Math.max(0, Math.min(STEPS.length - 1, nextIndex));
+      if (clamped !== state.stepIndex) {
+        state.stepAnim = clamped > state.stepIndex ? "next" : "prev";
+        state.stepIndex = clamped;
+      }
+      if (closeSheet) state.sheet = null;
+      renderAll();
+    }
+
+    function toggleIngredient(id) {
+      if (state.checkedIds.has(id)) {
+        state.checkedIds.delete(id);
+      } else {
+        state.checkedIds.add(id);
+      }
+      renderAll();
+    }
+
+    function renderInstructionHTML(step) {
+      const tokens = [];
+      const text = step.text;
+
+      if (step.timerDef) {
+        const idx = text.toLowerCase().indexOf(step.timerDef.matchText.toLowerCase());
+        if (idx !== -1) {
+          tokens.push({
+            start: idx,
+            end: idx + step.timerDef.matchText.length,
+            type: "timer",
+            raw: text.slice(idx, idx + step.timerDef.matchText.length),
+          });
+        }
+      }
+
+      const sortedPhrases = [...step.ingredientPhrases].sort((a, b) => b.length - a.length);
+      for (const phrase of sortedPhrases) {
+        const idx = text.toLowerCase().indexOf(phrase.toLowerCase());
+        if (idx !== -1) {
+          const start = idx;
+          const end = idx + phrase.length;
+          const overlaps = tokens.some((tk) => start < tk.end && end > tk.start);
+          if (!overlaps) {
+            tokens.push({ start, end, type: "ingredient", raw: text.slice(start, end) });
+          }
+        }
+      }
+
+      tokens.sort((a, b) => a.start - b.start);
+
+      let cursor = 0;
+      let html = "";
+      for (const tk of tokens) {
+        if (tk.start > cursor) {
+          html += escapeHtml(text.slice(cursor, tk.start));
+        }
+        if (tk.type === "ingredient") {
+          html += `<span class="diu-ing-mark">${escapeHtml(tk.raw)}</span>`;
+        } else {
+          html += `<button type="button" data-focus-timer="true" class="diu-time-link">${escapeHtml(tk.raw)}</button>`;
+        }
+        cursor = tk.end;
+      }
+      if (cursor < text.length) {
+        html += escapeHtml(text.slice(cursor));
+      }
+      return html;
+    }
+
+    // =========================================================================
+    // Render Components
+    // =========================================================================
+    function renderTopControls() {
+      const phoneBtn = document.getElementById("btn-device-phone");
+      const tabletBtn = document.getElementById("btn-device-tablet");
+      const lightBtn = document.getElementById("btn-theme-light");
+      const darkBtn = document.getElementById("btn-theme-dark");
+
+      const activeSeg = "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm";
+      const idleSeg = "text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+
+      phoneBtn.className = `px-3 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer ${state.device === "phone" ? activeSeg : idleSeg}`;
+      tabletBtn.className = `px-3 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer ${state.device === "tablet" ? activeSeg : idleSeg}`;
+      lightBtn.className = `px-3 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer ${state.theme === "light" ? activeSeg : idleSeg}`;
+      darkBtn.className = `px-3 py-1.5 text-xs font-medium rounded-lg transition cursor-pointer ${state.theme === "dark" ? activeSeg : idleSeg}`;
+
+      const scenarioMap = {
+        default: "btn-scen-default",
+        zero: "btn-scen-zero",
+        multi: "btn-scen-multi",
+        done: "btn-scen-done",
+      };
+      Object.entries(scenarioMap).forEach(([key, elId]) => {
+        const el = document.getElementById(elId);
+        if (state.activeScenario === key) {
+          el.className = "scen-btn px-3 py-1.5 text-xs font-medium rounded-full border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition cursor-pointer";
+        } else {
+          el.className = "scen-btn px-3 py-1.5 text-xs font-medium rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-85 transition cursor-pointer";
+        }
+      });
+
+      const frame = document.getElementById("device-frame");
+      frame.className = `${state.device === "tablet" ? "tablet-frame" : "phone-frame"} diu-device shrink-0`;
+      frame.setAttribute("data-theme", state.theme);
+
+      const island = document.getElementById("dynamic-island");
+      island.style.display = state.device === "phone" ? "flex" : "none";
+    }
+
+    function renderHeader() {
+      const header = document.getElementById("cook-header");
+      const checkedCount = state.checkedIds.size;
+      const totalIng = RECIPE.ingredients.length;
+      const activeTimerCount = state.timers.length;
+      const hasDone = state.timers.some((t) => t.status === "done");
+
+      const progressBars = STEPS.map((_, idx) => {
+        const filled = idx <= state.stepIndex;
+        return `<div class="h-[4px] flex-1 r-pill transition-colors duration-200" style="background: ${filled ? "var(--diu-primary)" : "var(--diu-surface)"};"></div>`;
+      }).join("");
+
+      const ingredientsBtn = state.device === "phone" ? `
+        <button type="button" id="btn-open-ingredients" class="pressable relative w-[44px] h-[44px] r-pill flex items-center justify-center" style="background: var(--diu-surface); color: var(--diu-fg);" aria-label="All ingredients, ${checkedCount} of ${totalIng} checked">
+          ${icon("list", 19, 2)}
+          <span class="absolute -bottom-0.5 -right-1 min-w-[24px] h-[18px] px-1 r-pill text-xs font-bold tabular flex items-center justify-center leading-none" style="background: var(--diu-bg); color: var(--diu-fg); border: 1.5px solid var(--diu-border);">
+            ${checkedCount}/${totalIng}
+          </span>
+        </button>
+      ` : "";
+
+      header.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" id="btn-exit-cook" class="pressable w-[44px] h-[44px] r-pill flex items-center justify-center shrink-0" style="background: var(--diu-surface); color: var(--diu-fg);" aria-label="Exit cooking">
+            ${icon("x", 19, 2.2)}
+          </button>
+
+          <button type="button" id="btn-open-steps" class="pressable min-h-[44px] px-3.5 r-pill flex items-center gap-1.5" style="background: var(--diu-surface); color: var(--diu-fg);" aria-label="Open steps overview">
+            <span class="text-sm font-bold tabular">Step ${state.stepIndex + 1} of ${STEPS.length}</span>
+            <span style="color: var(--diu-muted);" class="flex">${icon("chevron-down", 16, 2.2)}</span>
+          </button>
+
+          <div class="flex items-center gap-2 shrink-0">
+            ${ingredientsBtn}
+            <button type="button" id="btn-open-timers" class="pressable relative w-[44px] h-[44px] r-pill flex items-center justify-center" style="background: ${hasDone ? "var(--diu-ready)" : activeTimerCount > 0 ? "var(--diu-primary-soft-strong)" : "var(--diu-surface)"}; color: ${hasDone ? "var(--diu-on-ready)" : activeTimerCount > 0 ? "var(--diu-accent)" : "var(--diu-fg)"};" aria-label="Timers">
+              ${icon(hasDone ? "bell" : "timer", 19, 2.1)}
+              ${activeTimerCount > 0 ? `
+                <span class="absolute -bottom-0.5 -right-1 min-w-[20px] h-[18px] px-1 r-pill text-xs font-bold tabular flex items-center justify-center leading-none" style="background: ${hasDone ? "var(--diu-on-ready)" : "var(--diu-primary)"}; color: ${hasDone ? "var(--diu-ready)" : "var(--diu-on-primary)"};">
+                  ${activeTimerCount}
+                </span>
+              ` : ""}
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-3 flex items-center gap-1.5" aria-hidden="true">
+          ${progressBars}
+        </div>
+      `;
+
+      document.getElementById("btn-exit-cook").addEventListener("click", () => {
+        if (state.timers.length > 0) {
+          showToast(`${state.timers.length} timer${state.timers.length > 1 ? "s" : ""} would keep running in a global pill`);
+        } else {
+          showToast("Exited cook mode");
+        }
+      });
+      document.getElementById("btn-open-steps").addEventListener("click", () => {
+        state.sheet = "steps";
+        renderSheet();
+        renderNotes();
+      });
+      const ingBtn = document.getElementById("btn-open-ingredients");
+      if (ingBtn) {
+        ingBtn.addEventListener("click", () => {
+          state.sheet = "ingredients";
+          renderSheet();
+          renderNotes();
+        });
+      }
+      document.getElementById("btn-open-timers").addEventListener("click", () => {
+        state.sheet = state.timers.length > 0 ? "timers" : "new-timer";
+        renderSheet();
+        renderNotes();
+      });
+    }
+
+    function renderStepTimerCard(step) {
+      const def = step.timerDef;
+      if (!def) return "";
+
+      const active = getTimerForDef(def.id);
+      const pulseClass = state.pulseStepTimer ? "timer-pulse" : "";
+
+      // Active states (Running / Paused / Done) morph IN-PLACE
+      if (active) {
+        const pct = active.totalSeconds > 0
+          ? Math.max(0, Math.min(100, ((active.totalSeconds - active.remainingSeconds) / active.totalSeconds) * 100))
+          : 100;
+
+        if (active.status === "done") {
+          return `
+            <div id="step-timer-card" class="r-card p-4 ${pulseClass}" style="background: var(--diu-ready); color: var(--diu-on-ready); border: 1.5px solid var(--diu-on-ready);">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 r-pill flex items-center justify-center shrink-0 bell-ring" style="background: rgba(86, 54, 9, 0.14);">
+                    ${icon("bell", 18, 2.2)}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold truncate">${escapeHtml(active.label)}</div>
+                    <div class="text-xs opacity-90">Timer finished</div>
+                  </div>
+                </div>
+                <div class="text-2xl font-bold tabular">0:00</div>
+              </div>
+              <div class="mt-3 flex gap-2.5">
+                <button type="button" data-action="snooze" data-id="${active.id}" class="pressable flex-1 min-h-[44px] r-control text-sm font-bold flex items-center justify-center gap-1.5" style="background: rgba(0,0,0,0.12); color: var(--diu-on-ready);">
+                  +2 min
+                </button>
+                <button type="button" data-action="dismiss" data-id="${active.id}" class="pressable flex-1 min-h-[44px] r-control text-sm font-bold flex items-center justify-center gap-1.5" style="background: var(--diu-on-ready); color: var(--diu-ready);">
+                  ${icon("check", 16, 2.4)} Dismiss
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        const isPaused = active.status === "paused";
+        return `
+          <div id="step-timer-card" class="r-card p-4 ${pulseClass}" style="background: var(--diu-surface); border: 1.5px solid ${isPaused ? "var(--diu-border)" : "var(--diu-primary)"}; box-shadow: var(--diu-card-shadow);">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 r-pill shrink-0 ${isPaused ? "" : "live-dot"}" style="background: ${isPaused ? "var(--diu-muted)" : "var(--diu-primary)"};"></span>
+                  <span class="text-sm font-bold truncate" style="color: var(--diu-fg);">${escapeHtml(active.label)}</span>
+                </div>
+                <div class="text-xs mt-0.5 tabular" style="color: var(--diu-muted);">
+                  ${isPaused ? "Paused" : "Running"} · ${formatChoiceLabel(active.totalSeconds)} total
+                </div>
+              </div>
+              <div data-timer-clock="${active.id}" class="text-3xl font-bold tabular leading-none" style="color: ${isPaused ? "var(--diu-muted)" : "var(--diu-accent)"};">
+                ${formatClock(active.remainingSeconds)}
+              </div>
+            </div>
+
+            <div class="mt-3 h-2 w-full r-pill overflow-hidden" style="background: var(--diu-bg);">
+              <div data-timer-bar="${active.id}" class="h-full r-pill transition-all duration-500" style="width: ${pct}%; background: ${isPaused ? "var(--diu-muted)" : "var(--diu-primary)"};"></div>
+            </div>
+
+            <div class="mt-3 flex items-center gap-2">
+              <button type="button" data-action="toggle" data-id="${active.id}" class="pressable flex-1 min-h-[44px] r-control text-sm font-bold flex items-center justify-center gap-1.5" style="background: var(--diu-primary-soft); color: var(--diu-accent);">
+                ${icon(isPaused ? "play" : "pause", 15)} ${isPaused ? "Resume" : "Pause"}
+              </button>
+              <button type="button" data-action="add60" data-id="${active.id}" class="pressable min-h-[44px] px-4 r-control text-sm font-bold tabular flex items-center justify-center" style="background: var(--diu-primary-soft); color: var(--diu-accent);">
+                +1m
+              </button>
+              <button type="button" data-action="delete" data-id="${active.id}" class="pressable w-[44px] h-[44px] r-control flex items-center justify-center" style="background: transparent; color: var(--diu-muted);" aria-label="Delete timer">
+                ${icon("trash", 17)}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Idle Range Timer (inline selectable choices — NO extra RangeTimerSheet!)
+      if (def.choicesSeconds.length > 0) {
+        const selected = state.selectedRangeChoice[def.id] || def.defaultSeconds;
+        const chips = def.choicesSeconds.map((sec) => {
+          const isSelected = sec === selected;
+          return `
+            <button type="button" data-select-range="${def.id}" data-seconds="${sec}" class="pressable flex-1 min-h-[44px] r-control text-sm font-bold tabular" style="background: ${isSelected ? "var(--diu-primary-soft-strong)" : "var(--diu-bg)"}; border: 1.5px solid ${isSelected ? "var(--diu-primary)" : "var(--diu-border)"}; color: ${isSelected ? "var(--diu-accent)" : "var(--diu-fg)"};">
+              ${formatChoiceLabel(sec)}
+            </button>
+          `;
+        }).join("");
+
+        return `
+          <div id="step-timer-card" class="r-card p-4 ${pulseClass}" style="background: var(--diu-surface); border: 1.5px solid var(--diu-border); box-shadow: var(--diu-card-shadow);">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <span style="color: var(--diu-accent);" class="flex shrink-0">${icon("timer", 18, 2.2)}</span>
+                <span class="text-sm font-bold truncate" style="color: var(--diu-fg);">${escapeHtml(def.label)}</span>
+              </div>
+              <span class="text-xs font-medium shrink-0 tabular" style="color: var(--diu-muted);">${escapeHtml(def.matchText)}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${chips}
+              <button type="button" data-start-step-timer="true" class="pressable min-h-[44px] px-4 r-control text-sm font-bold tabular flex items-center justify-center gap-1.5 shrink-0" style="background: var(--diu-primary); color: var(--diu-on-primary);">
+                ${icon("play", 14)} Start
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Idle Single Duration Timer
+      return `
+        <div id="step-timer-card" class="r-card p-3.5 pl-4 flex items-center justify-between gap-3 ${pulseClass}" style="background: var(--diu-surface); border: 1.5px solid var(--diu-border); box-shadow: var(--diu-card-shadow);">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span style="color: var(--diu-accent);" class="flex shrink-0">${icon("timer", 19, 2.2)}</span>
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate" style="color: var(--diu-fg);">${escapeHtml(def.label)}</div>
+              <div class="text-xs tabular" style="color: var(--diu-muted);">${formatClock(def.defaultSeconds)}</div>
+            </div>
+          </div>
+          <button type="button" data-start-step-timer="true" class="pressable min-h-[44px] px-5 r-control text-sm font-bold flex items-center justify-center gap-1.5 shrink-0" style="background: var(--diu-primary); color: var(--diu-on-primary);">
+            ${icon("play", 14)} Start
+          </button>
+        </div>
+      `;
+    }
+
+    function renderIngredientRow(ing, highlighted, showBorder) {
+      const checked = state.checkedIds.has(ing.id);
+      const circleBg = checked
+        ? (highlighted ? "var(--diu-highlight-fg)" : "var(--diu-accent)")
+        : "transparent";
+      const circleBorder = highlighted
+        ? "var(--diu-highlight-fg)"
+        : (checked ? "var(--diu-accent)" : "var(--diu-muted)");
+      const checkColor = highlighted
+        ? "var(--diu-highlight-surface)"
+        : "var(--diu-bg)";
+
+      return `
+        <button type="button" data-toggle-ing="${ing.id}" class="pressable w-full min-h-[48px] py-2 flex items-center gap-3 text-left ${showBorder ? "border-t" : ""}" style="${showBorder ? "border-color: var(--diu-border);" : ""}" role="checkbox" aria-checked="${checked}">
+          <span class="w-[22px] h-[22px] r-pill flex items-center justify-center shrink-0 transition-colors" style="background: ${circleBg}; border: 1.5px solid ${circleBorder}; color: ${checkColor};">
+            ${checked ? icon("check", 13, 2.8) : ""}
+          </span>
+          <span class="w-[68px] shrink-0 text-sm font-bold tabular leading-tight ${checked ? "line-through opacity-60" : ""}" style="color: ${checked ? "var(--diu-muted)" : "var(--diu-fg)"};">
+            ${escapeHtml(ing.qty)}
+          </span>
+          <span class="flex-1 text-sm leading-tight ${checked ? "line-through opacity-60" : ""}" style="color: ${checked ? "var(--diu-muted)" : "var(--diu-fg)"}; font-weight: ${highlighted && !checked ? "600" : "400"};">
+            ${escapeHtml(ing.name)}
+          </span>
+        </button>
+      `;
+    }
+
+    function renderThisStepIngredients(step) {
+      if (!step.ingredientIds.length) return "";
+      const items = RECIPE.ingredients.filter((ing) => step.ingredientIds.includes(ing.id));
+      const rows = items.map((ing, i) => renderIngredientRow(ing, true, i > 0)).join("");
+
+      return `
+        <div class="r-card px-4 pt-3.5 pb-1.5" style="background: var(--diu-highlight-surface);">
+          <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--diu-highlight-fg);">
+            This step
+          </div>
+          <div>${rows}</div>
+        </div>
+      `;
+    }
+
+    function renderAllIngredientsContent(step) {
+      const used = RECIPE.ingredients.filter((ing) => step.ingredientIds.includes(ing.id));
+      const others = RECIPE.ingredients.filter((ing) => !step.ingredientIds.includes(ing.id));
+
+      const usedSection = used.length > 0 ? `
+        <div class="r-card px-4 pt-3 pb-1 mb-4" style="background: var(--diu-highlight-surface);">
+          <div class="text-xs font-bold uppercase tracking-wider mb-1" style="color: var(--diu-highlight-fg);">
+            Used in this step
+          </div>
+          ${used.map((ing, i) => renderIngredientRow(ing, true, i > 0)).join("")}
+        </div>
+      ` : `
+        <div class="r-card px-4 py-3 mb-4 text-xs" style="background: var(--diu-surface); color: var(--diu-muted);">
+          No specific ingredients needed for Step ${step.index + 1}.
+        </div>
+      `;
+
+      const otherSection = `
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider mb-1 px-1" style="color: var(--diu-muted);">
+            All other ingredients (${others.length})
+          </div>
+          ${others.map((ing, i) => renderIngredientRow(ing, false, i > 0)).join("")}
+        </div>
+      `;
+
+      return usedSection + otherSection;
+    }
+
+    function renderBody() {
+      const body = document.getElementById("cook-body");
+      const step = STEPS[state.stepIndex];
+      const animClass = state.stepAnim === "next" ? "step-enter-next" : state.stepAnim === "prev" ? "step-enter-prev" : "";
+
+      const zeroHint = step.ingredientIds.length === 0 ? `
+        <div class="r-card p-3.5 text-xs flex items-center gap-2.5" style="background: var(--diu-surface); color: var(--diu-muted); border: 1px dashed var(--diu-border);">
+          <span class="shrink-0 flex">${icon("check", 16)}</span>
+          <span>No measured ingredients in this step — canvas stays clean instead of dumping all 9 ingredients.</span>
+        </div>
+      ` : "";
+
+      const leftPane = `
+        <div id="step-swipe-area" class="swipe-area flex-1 min-w-0 diu-scroll overflow-y-auto px-5 pt-3 pb-6">
+          <div class="${animClass} space-y-5">
+            <p class="text-[22px] leading-[33px] font-normal" style="color: var(--diu-fg);">
+              ${renderInstructionHTML(step)}
+            </p>
+            ${renderStepTimerCard(step)}
+            ${state.device === "phone" ? renderThisStepIngredients(step) : ""}
+            ${state.device === "phone" ? zeroHint : ""}
+          </div>
+        </div>
+      `;
+
+      if (state.device === "tablet") {
+        body.innerHTML = `
+          ${leftPane}
+          <div class="w-[300px] shrink-0 diu-scroll overflow-y-auto px-4 pt-3 pb-6 border-l" style="border-color: var(--diu-border);">
+            <div class="flex items-center justify-between mb-3 px-1">
+              <span class="diu-display text-base font-bold" style="color: var(--diu-fg);">Ingredients</span>
+              <span class="text-xs font-bold tabular px-2 py-0.5 r-pill" style="background: var(--diu-surface); color: var(--diu-muted);">
+                ${state.checkedIds.size}/${RECIPE.ingredients.length}
+              </span>
+            </div>
+            ${renderAllIngredientsContent(step)}
+          </div>
+        `;
+      } else {
+        body.innerHTML = leftPane;
+      }
+
+      // Wire step interactions
+      const focusTime = body.querySelector("[data-focus-timer]");
+      if (focusTime) {
+        focusTime.addEventListener("click", () => {
+          state.pulseStepTimer = true;
+          renderBody();
+          if (pulseTimeout) clearTimeout(pulseTimeout);
+          pulseTimeout = setTimeout(() => { state.pulseStepTimer = false; }, 550);
+          const card = document.getElementById("step-timer-card");
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      }
+
+      body.querySelectorAll("[data-select-range]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const defId = btn.getAttribute("data-select-range");
+          const sec = Number(btn.getAttribute("data-seconds"));
+          state.selectedRangeChoice[defId] = sec;
+          renderBody();
+        });
+      });
+
+      const startBtn = body.querySelector("[data-start-step-timer]");
+      if (startBtn) {
+        startBtn.addEventListener("click", () => startStepTimer(step));
+      }
+
+      wireTimerActionButtons(body);
+      wireIngredientCheckboxes(body);
+      attachSwipeHandlers(document.getElementById("step-swipe-area"));
+
+      // Clear animation class once used so ticks/checkbox toggles don't re-animate
+      state.stepAnim = "";
+    }
+
+    function renderRail() {
+      const rail = document.getElementById("cook-rail");
+      const doneTimers = state.timers.filter((t) => t.status === "done");
+
+      // Priority 1: Done Banner replaces rail whenever any timer finishes
+      if (doneTimers.length > 0) {
+        const primary = doneTimers[0];
+        const extra = doneTimers.length - 1;
+        rail.innerHTML = `
+          <div class="mx-4 mb-2 r-card p-3.5" role="alert" style="background: var(--diu-ready); color: var(--diu-on-ready);">
+            <button type="button" data-jump-timer="${primary.id}" class="w-full flex items-center gap-2.5 text-left cursor-pointer">
+              <div class="w-9 h-9 r-pill flex items-center justify-center shrink-0 bell-ring" style="background: rgba(0, 0, 0, 0.12);">
+                ${icon("bell", 17, 2.2)}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-sm font-bold truncate">${escapeHtml(primary.label)} · Done</div>
+                <div class="text-xs opacity-90 truncate">
+                  ${primary.stepIndex !== null ? `Step ${primary.stepIndex + 1}` : "Custom timer"}${extra > 0 ? ` · +${extra} more` : ""}
+                </div>
+              </div>
+            </button>
+
+            <div class="mt-3 flex gap-2">
+              <button type="button" data-action="snooze" data-id="${primary.id}" class="pressable flex-1 min-h-[48px] r-control text-sm font-bold flex items-center justify-center" style="background: rgba(0, 0, 0, 0.12); color: var(--diu-on-ready);">
+                +2 min
+              </button>
+              <button type="button" data-action="dismiss" data-id="${primary.id}" class="pressable flex-1 min-h-[48px] r-control text-sm font-bold flex items-center justify-center" style="background: var(--diu-on-ready); color: var(--diu-ready);">
+                Dismiss
+              </button>
+            </div>
+            ${extra > 0 ? `
+              <button type="button" id="btn-dismiss-all-done" class="pressable mt-2 w-full min-h-[40px] r-control text-xs font-bold flex items-center justify-center" style="color: var(--diu-on-ready); background: transparent;">
+                Dismiss all (${doneTimers.length})
+              </button>
+            ` : ""}
+          </div>
+        `;
+
+        wireTimerActionButtons(rail);
+        rail.querySelector("[data-jump-timer]").addEventListener("click", () => {
+          if (primary.stepIndex !== null) goToStep(primary.stepIndex);
+        });
+        const dismissAll = document.getElementById("btn-dismiss-all-done");
+        if (dismissAll) dismissAll.addEventListener("click", dismissAllDoneTimers);
+        return;
+      }
+
+      // Priority 2: Ambient Multi-Timer Rail for OTHER steps & custom timers ONLY
+      const currentDefId = STEPS[state.stepIndex].timerDef?.id;
+      const otherTimers = state.timers.filter((t) => t.defId !== currentDefId || !currentDefId);
+
+      if (otherTimers.length === 0) {
+        rail.innerHTML = "";
+        return;
+      }
+
+      const pills = otherTimers.map((t) => {
+        const isPaused = t.status === "paused";
+        return `
+          <button type="button" data-rail-timer="${t.id}" class="pressable shrink-0 min-h-[44px] pl-3 pr-3.5 r-pill flex items-center gap-2 border" style="background: var(--diu-surface); border-color: ${isPaused ? "var(--diu-border)" : "var(--diu-primary)"}; color: var(--diu-fg);">
+            <span class="w-2 h-2 r-pill ${isPaused ? "" : "live-dot"}" style="background: ${isPaused ? "var(--diu-muted)" : "var(--diu-primary)"};"></span>
+            <span class="text-xs font-bold max-w-[100px] truncate">${escapeHtml(t.label)}</span>
+            <span data-timer-clock="${t.id}" class="text-sm font-bold tabular" style="color: ${isPaused ? "var(--diu-muted)" : "var(--diu-accent)"};">${formatClock(t.remainingSeconds)}</span>
+          </button>
+        `;
+      }).join("");
+
+      rail.innerHTML = `
+        <div class="pt-2 pb-1 px-4 border-t" style="border-color: var(--diu-border);">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            ${pills}
+            <button type="button" id="btn-rail-add" class="pressable shrink-0 min-h-[44px] px-3.5 r-pill flex items-center gap-1 text-xs font-bold border border-dashed" style="border-color: var(--diu-border); color: var(--diu-accent); background: transparent;">
+              ${icon("plus", 14, 2.5)} New
+            </button>
+          </div>
+        </div>
+      `;
+
+      rail.querySelectorAll("[data-rail-timer]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.sheet = "timers";
+          renderSheet();
+          renderNotes();
+        });
+      });
+      document.getElementById("btn-rail-add").addEventListener("click", () => {
+        state.sheet = "new-timer";
+        renderSheet();
+        renderNotes();
+      });
+    }
+
+    function renderFooter() {
+      const footer = document.getElementById("cook-footer");
+      const isFirst = state.stepIndex === 0;
+      const isLast = state.stepIndex === STEPS.length - 1;
+
+      footer.innerHTML = `
+        <div class="flex items-center gap-3">
+          ${!isFirst ? `
+            <button type="button" id="btn-prev-step" class="pressable w-[50px] h-[50px] r-pill flex items-center justify-center shrink-0 border" style="background: var(--diu-surface); border-color: var(--diu-border); color: var(--diu-fg);" aria-label="Previous step">
+              ${icon("arrow-left", 20, 2.2)}
+            </button>
+          ` : ""}
+          <button type="button" id="btn-next-step" class="pressable flex-1 min-h-[50px] r-control text-base font-bold flex items-center justify-center gap-2" style="background: var(--diu-primary); color: var(--diu-on-primary);">
+            ${isLast ? `${icon("check", 19, 2.5)} Finish cooking` : `Next step ${icon("arrow-right", 19, 2.2)}`}
+          </button>
+        </div>
+      `;
+
+      const prevBtn = document.getElementById("btn-prev-step");
+      if (prevBtn) prevBtn.addEventListener("click", () => goToStep(state.stepIndex - 1));
+      document.getElementById("btn-next-step").addEventListener("click", () => {
+        if (isLast) {
+          state.sheet = "finish";
+          renderSheet();
+          renderNotes();
+        } else {
+          goToStep(state.stepIndex + 1);
+        }
+      });
+    }
+
+    function renderToast() {
+      const el = document.getElementById("device-toast");
+      if (!state.toast) {
+        el.innerHTML = "";
+        return;
+      }
+      el.innerHTML = `
+        <div class="diu-toast px-3.5 py-2 r-pill text-xs font-bold shadow-lg text-center" style="background: var(--diu-fg); color: var(--diu-bg);">
+          ${escapeHtml(state.toast)}
+        </div>
+      `;
+    }
+
+    function renderSheet() {
+      const container = document.getElementById("device-sheet");
+      if (!state.sheet) {
+        container.classList.add("hidden");
+        container.innerHTML = "";
+        return;
+      }
+
+      container.classList.remove("hidden");
+
+      let title = "";
+      let leftActionHtml = `<div class="w-[44px]"></div>`;
+      let contentHtml = "";
+
+      if (state.sheet === "steps") {
+        title = "Steps";
+        contentHtml = `
+          <div class="space-y-1 pb-6">
+            ${STEPS.map((s) => {
+              const isCurrent = s.index === state.stepIndex;
+              const activeTimer = getActiveTimerForStep(s.index);
+              const timerBadge = activeTimer ? `
+                <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 r-pill text-xs font-bold tabular" style="background: ${activeTimer.status === "done" ? "var(--diu-ready)" : "var(--diu-primary-soft-strong)"}; color: ${activeTimer.status === "done" ? "var(--diu-on-ready)" : "var(--diu-accent)"};">
+                  ${icon(activeTimer.status === "done" ? "bell" : "timer", 12, 2.3)}
+                  <span data-timer-clock="${activeTimer.id}">${formatClock(activeTimer.remainingSeconds)}</span>
+                </span>
+              ` : "";
+
+              return `
+                <button type="button" data-jump-step="${s.index}" class="pressable w-full p-3.5 r-card flex items-start gap-3 text-left" style="background: ${isCurrent ? "var(--diu-highlight-surface)" : "transparent"}; border: 1.5px solid ${isCurrent ? "var(--diu-highlight)" : "transparent"};">
+                  <span class="w-7 h-7 r-pill flex items-center justify-center shrink-0 text-xs font-bold tabular mt-0.5" style="background: ${isCurrent ? "var(--diu-primary)" : "var(--diu-surface)"}; color: ${isCurrent ? "var(--diu-on-primary)" : "var(--diu-muted)"};">
+                    ${s.index + 1}
+                  </span>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-sm font-bold" style="color: var(--diu-fg);">Step ${s.index + 1}${isCurrent ? " · Current" : ""}</span>
+                      ${timerBadge}
+                    </div>
+                    <p class="text-xs mt-1 leading-snug line-clamp-2" style="color: var(--diu-muted);">${escapeHtml(s.preview)}</p>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else if (state.sheet === "ingredients") {
+        title = `Ingredients (${state.checkedIds.size}/${RECIPE.ingredients.length})`;
+        contentHtml = `<div class="pb-6">${renderAllIngredientsContent(STEPS[state.stepIndex])}</div>`;
+      } else if (state.sheet === "timers") {
+        title = "Timers";
+        leftActionHtml = `
+          <button type="button" id="btn-sheet-new-timer" class="pressable w-[44px] h-[44px] r-pill flex items-center justify-center" style="background: var(--diu-primary); color: var(--diu-on-primary);" aria-label="New timer">
+            ${icon("plus", 19, 2.4)}
+          </button>
+        `;
+
+        if (state.timers.length === 0) {
+          contentHtml = `
+            <div class="py-10 text-center space-y-3">
+              <div class="text-sm font-bold" style="color: var(--diu-fg);">No active timers</div>
+              <p class="text-xs" style="color: var(--diu-muted);">Start one from a step card or create a custom timer.</p>
+              <button type="button" id="btn-empty-new-timer" class="pressable min-h-[44px] px-5 r-control text-sm font-bold inline-flex items-center gap-1.5" style="background: var(--diu-primary); color: var(--diu-on-primary);">
+                ${icon("plus", 16, 2.4)} New timer
+              </button>
+            </div>
+          `;
+        } else {
+          contentHtml = `
+            <div class="pb-5">
+              ${state.timers.map((t, idx) => {
+                const isDone = t.status === "done";
+                const isPaused = t.status === "paused";
+                const canJump = t.stepIndex !== null && t.stepIndex !== state.stepIndex;
+
+                return `
+                  <div class="py-4 ${idx > 0 ? "border-t" : ""}" style="border-color: var(--diu-border);">
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                      <button type="button" ${canJump ? `data-timer-jump="${t.stepIndex}"` : "disabled"} class="flex-1 min-w-0 text-left ${canJump ? "cursor-pointer" : ""}">
+                        <div class="text-base font-bold truncate" style="color: var(--diu-fg);">${escapeHtml(t.label)}</div>
+                        <div class="text-xs mt-0.5 flex items-center gap-1" style="color: var(--diu-muted);">
+                          <span>${t.stepIndex !== null ? `Step ${t.stepIndex + 1}` : "Custom timer"}</span>
+                          <span>· ${isDone ? "Done" : isPaused ? "Paused" : "Running"}</span>
+                          ${canJump ? icon("chevron-right", 13, 2.3) : ""}
+                        </div>
+                      </button>
+                      <div data-timer-clock="${t.id}" class="text-[30px] font-bold tabular leading-none" style="color: ${isDone ? "var(--diu-highlight-fg)" : isPaused ? "var(--diu-muted)" : "var(--diu-fg)"};">
+                        ${formatClock(t.remainingSeconds)}
+                      </div>
+                    </div>
+
+                    ${isDone ? `
+                      <div class="flex items-center gap-2">
+                        <button type="button" data-action="snooze" data-id="${t.id}" class="pressable flex-1 min-h-[44px] r-control text-sm font-bold" style="background: var(--diu-ready); color: var(--diu-on-ready);">
+                          +2 min
+                        </button>
+                        <button type="button" data-action="dismiss" data-id="${t.id}" class="pressable flex-1 min-h-[44px] r-control text-sm font-bold" style="background: var(--diu-primary); color: var(--diu-on-primary);">
+                          Dismiss
+                        </button>
+                      </div>
+                    ` : `
+                      <div class="flex items-center gap-2">
+                        <button type="button" data-action="toggle" data-id="${t.id}" class="pressable flex-1 min-h-[44px] r-control text-sm font-bold flex items-center justify-center gap-1.5" style="background: var(--diu-primary-soft); color: var(--diu-accent);">
+                          ${icon(isPaused ? "play" : "pause", 15)} ${isPaused ? "Resume" : "Pause"}
+                        </button>
+                        <button type="button" data-action="add60" data-id="${t.id}" class="pressable flex-1 min-h-[44px] r-control text-sm font-bold tabular" style="background: var(--diu-primary-soft); color: var(--diu-accent);">
+                          +1 min
+                        </button>
+                        <button type="button" data-action="delete" data-id="${t.id}" class="pressable w-[44px] h-[44px] r-control flex items-center justify-center shrink-0" style="background: var(--diu-surface); color: var(--diu-danger);" aria-label="Delete ${escapeHtml(t.label)}">
+                          ${icon("trash", 17)}
+                        </button>
+                      </div>
+                    `}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }
+      } else if (state.sheet === "new-timer") {
+        title = "New timer";
+        leftActionHtml = state.timers.length > 0 ? `
+          <button type="button" id="btn-sheet-back-timers" class="pressable w-[44px] h-[44px] r-pill flex items-center justify-center" style="background: var(--diu-surface); color: var(--diu-fg);" aria-label="Back to timers">
+            ${icon("arrow-left", 19, 2.2)}
+          </button>
+        ` : `<div class="w-[44px]"></div>`;
+
+        const presets = [
+          { label: "1m", s: 60 },
+          { label: "3m", s: 180 },
+          { label: "5m", s: 300 },
+          { label: "10m", s: 600 },
+          { label: "15m", s: 900 },
+          { label: "20m", s: 1200 },
+          { label: "30m", s: 1800 },
+          { label: "45m", s: 2700 },
+          { label: "1h", s: 3600 },
+        ];
+        const totalSec = state.customForm.hours * 3600 + state.customForm.minutes * 60 + state.customForm.seconds;
+
+        contentHtml = `
+          <div class="pb-6 space-y-4">
+            <div class="flex flex-wrap gap-1.5">
+              ${presets.map((p) => {
+                const selected = totalSec === p.s;
+                return `
+                  <button type="button" data-preset-sec="${p.s}" class="pressable min-h-[36px] px-3 r-pill text-xs font-bold tabular border" style="background: ${selected ? "var(--diu-primary)" : "var(--diu-surface)"}; color: ${selected ? "var(--diu-on-primary)" : "var(--diu-fg)"}; border-color: ${selected ? "var(--diu-primary)" : "var(--diu-border)"};">
+                    ${p.label}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="r-card p-3.5 border text-center space-y-3" style="background: var(--diu-surface); border-color: var(--diu-border);">
+              <div class="text-4xl font-bold tabular tracking-tight" style="color: var(--diu-fg);">
+                ${formatClock(Math.max(0, totalSec))}
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="space-y-1">
+                  <div class="text-xs font-bold" style="color: var(--diu-muted);">Min (±5)</div>
+                  <div class="flex gap-1 justify-center">
+                    <button type="button" data-delta-sec="-300" class="pressable flex-1 min-h-[40px] r-control text-xs font-bold tabular border" style="background: var(--diu-bg); border-color: var(--diu-border); color: var(--diu-fg);">−5m</button>
+                    <button type="button" data-delta-sec="300" class="pressable flex-1 min-h-[40px] r-control text-xs font-bold tabular border" style="background: var(--diu-bg); border-color: var(--diu-border); color: var(--diu-fg);">+5m</button>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <div class="text-xs font-bold" style="color: var(--diu-muted);">Min (±1)</div>
+                  <div class="flex gap-1 justify-center">
+                    <button type="button" data-delta-sec="-60" class="pressable flex-1 min-h-[40px] r-control text-xs font-bold tabular border" style="background: var(--diu-bg); border-color: var(--diu-border); color: var(--diu-fg);">−1m</button>
+                    <button type="button" data-delta-sec="60" class="pressable flex-1 min-h-[40px] r-control text-xs font-bold tabular border" style="background: var(--diu-bg); border-color: var(--diu-border); color: var(--diu-fg);">+1m</button>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <div class="text-xs font-bold" style="color: var(--diu-muted);">Sec (±15)</div>
+                  <div class="flex gap-1 justify-center">
+                    <button type="button" data-delta-sec="-15" class="pressable flex-1 min-h-[40px] r-control text-xs font-bold tabular border" style="background: var(--diu-bg); border-color: var(--diu-border); color: var(--diu-fg);">−15s</button>
+                    <button type="button" data-delta-sec="15" class="pressable flex-1 min-h-[40px] r-control text-xs font-bold tabular border" style="background: var(--diu-bg); border-color: var(--diu-border); color: var(--diu-fg);">+15s</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="custom-timer-label" class="block text-xs font-bold mb-1.5" style="color: var(--diu-muted);">Label (optional)</label>
+              <input id="custom-timer-label" type="text" value="${escapeHtml(state.customForm.label)}" placeholder="e.g. Check oven, Rest pasta" class="w-full min-h-[46px] px-3.5 r-control text-sm border outline-none" style="background: var(--diu-surface); border-color: var(--diu-border); color: var(--diu-fg);" />
+            </div>
+
+            <button type="button" id="btn-start-custom" class="pressable w-full min-h-[48px] r-control text-base font-bold flex items-center justify-center gap-2" style="background: var(--diu-primary); color: var(--diu-on-primary);">
+              ${icon("play", 16)} Start timer
+            </button>
+          </div>
+        `;
+      } else if (state.sheet === "finish") {
+        title = "Finish cooking";
+        contentHtml = `
+          <div class="pb-6 space-y-4">
+            <div class="r-card p-4 text-center space-y-1.5" style="background: var(--diu-highlight-surface);">
+              <div class="diu-display text-lg font-bold" style="color: var(--diu-highlight-fg);">${escapeHtml(RECIPE.name)}</div>
+              <div class="text-xs" style="color: var(--diu-fg);">All 6 steps complete · ${state.checkedIds.size}/${RECIPE.ingredients.length} ingredients checked</div>
+            </div>
+            <p class="text-xs text-center" style="color: var(--diu-muted);">
+              Consistent label used everywhere — replaces the mixed "Done", "Finish &amp; log cooking", and "Finish cooking" labels.
+            </p>
+            <button type="button" id="btn-confirm-log" class="pressable w-full min-h-[48px] r-control text-base font-bold flex items-center justify-center gap-2" style="background: var(--diu-primary); color: var(--diu-on-primary);">
+              ${icon("check", 18, 2.5)} Log recipe
+            </button>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="sheet-backdrop absolute inset-0" id="sheet-backdrop"></div>
+        <div class="absolute inset-x-0 bottom-0 flex flex-col justify-end pointer-events-none" style="max-height: 82%;">
+          <div class="sheet-panel pointer-events-auto flex flex-col overflow-hidden" style="max-height: 100%;">
+            <div class="shrink-0 flex justify-center pt-2.5 pb-1">
+              <div class="w-10 h-1 r-pill" style="background: var(--diu-border);"></div>
+            </div>
+            <div class="shrink-0 flex items-center justify-between px-4 pb-3 pt-1">
+              ${leftActionHtml}
+              <h3 class="diu-display text-lg font-bold text-center flex-1 px-2" style="color: var(--diu-fg);">${escapeHtml(title)}</h3>
+              <button type="button" id="btn-close-sheet" class="pressable w-[44px] h-[44px] r-pill flex items-center justify-center" style="background: var(--diu-surface); color: var(--diu-fg);" aria-label="Close">
+                ${icon("x", 18, 2.2)}
+              </button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto diu-scroll px-5">
+              ${contentHtml}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("sheet-backdrop").addEventListener("click", closeSheet);
+      document.getElementById("btn-close-sheet").addEventListener("click", closeSheet);
+
+      if (state.sheet === "steps") {
+        container.querySelectorAll("[data-jump-step]").forEach((btn) => {
+          btn.addEventListener("click", () => goToStep(Number(btn.getAttribute("data-jump-step")), true));
+        });
+      } else if (state.sheet === "ingredients") {
+        wireIngredientCheckboxes(container);
+      } else if (state.sheet === "timers") {
+        wireTimerActionButtons(container);
+        const newBtn = document.getElementById("btn-sheet-new-timer") || document.getElementById("btn-empty-new-timer");
+        if (newBtn) {
+          newBtn.addEventListener("click", () => {
+            state.sheet = "new-timer";
+            renderSheet();
+            renderNotes();
+          });
+        }
+        container.querySelectorAll("[data-timer-jump]").forEach((btn) => {
+          btn.addEventListener("click", () => goToStep(Number(btn.getAttribute("data-timer-jump")), true));
+        });
+      } else if (state.sheet === "new-timer") {
+        const backBtn = document.getElementById("btn-sheet-back-timers");
+        if (backBtn) {
+          backBtn.addEventListener("click", () => {
+            state.sheet = "timers";
+            renderSheet();
+            renderNotes();
+          });
+        }
+        container.querySelectorAll("[data-preset-sec]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const s = Number(btn.getAttribute("data-preset-sec"));
+            state.customForm.hours = Math.floor(s / 3600);
+            state.customForm.minutes = Math.floor((s % 3600) / 60);
+            state.customForm.seconds = s % 60;
+            renderSheet();
+          });
+        });
+        container.querySelectorAll("[data-delta-sec]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cur = state.customForm.hours * 3600 + state.customForm.minutes * 60 + state.customForm.seconds;
+            const next = Math.max(15, Math.min(180 * 60, cur + Number(btn.getAttribute("data-delta-sec"))));
+            state.customForm.hours = Math.floor(next / 3600);
+            state.customForm.minutes = Math.floor((next % 3600) / 60);
+            state.customForm.seconds = next % 60;
+            renderSheet();
+          });
+        });
+        const labelInput = document.getElementById("custom-timer-label");
+        labelInput.addEventListener("input", (e) => {
+          state.customForm.label = e.target.value;
+        });
+        labelInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") startCustomTimer();
+        });
+        document.getElementById("btn-start-custom").addEventListener("click", startCustomTimer);
+      } else if (state.sheet === "finish") {
+        document.getElementById("btn-confirm-log").addEventListener("click", () => {
+          state.sheet = null;
+          renderSheet();
+          renderNotes();
+          showToast("Recipe logged!");
+        });
+      }
+    }
+
+    function closeSheet() {
+      state.sheet = null;
+      renderSheet();
+      renderNotes();
+    }
+
+    function wireTimerActionButtons(root) {
+      root.querySelectorAll("[data-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const action = btn.getAttribute("data-action");
+          const id = btn.getAttribute("data-id");
+          if (action === "toggle") toggleTimerStatus(id);
+          else if (action === "add60") adjustTimer(id, 60);
+          else if (action === "snooze") adjustTimer(id, 120);
+          else if (action === "dismiss") dismissTimer(id);
+          else if (action === "delete") deleteTimer(id);
+        });
+      });
+    }
+
+    function wireIngredientCheckboxes(root) {
+      root.querySelectorAll("[data-toggle-ing]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          toggleIngredient(btn.getAttribute("data-toggle-ing"));
+        });
+      });
+    }
+
+    // =========================================================================
+    // Swipe gesture on Step Canvas (touch/mouse drag)
+    // =========================================================================
+    function attachSwipeHandlers(el) {
+      if (!el) return;
+      let startX = null;
+      let startY = null;
+
+      el.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+      el.addEventListener("pointerup", (e) => {
+        if (startX === null || startY === null) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        startX = null;
+        startY = null;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0 && state.stepIndex < STEPS.length - 1) {
+            goToStep(state.stepIndex + 1);
+          } else if (dx > 0 && state.stepIndex > 0) {
+            goToStep(state.stepIndex - 1);
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // Contextual "What Changed Here" Sidebar
+    // =========================================================================
+    function renderNotes() {
+      const badge = document.getElementById("notes-context-badge");
+      const list = document.getElementById("notes-list");
+
+      const doneCount = state.timers.filter((t) => t.status === "done").length;
+      let label = `Step ${state.stepIndex + 1}`;
+      let items = [];
+
+      if (state.sheet === "steps") {
+        label = "Steps sheet";
+        items = [
+          ["Replaces tiny 5px progress bars", "The step indicator is now non-interactive while <strong>Step X of 6 ▾</strong> opens a full-height sheet with 44px+ targets."],
+          ["Live timer badges", "Any step with an active timer displays its live countdown right in the overview list."],
+          ["Zero lost place", "Preview upcoming steps without losing your spot or triggering accidental jumps."],
+        ];
+      } else if (state.sheet === "ingredients") {
+        label = "All Ingredients";
+        items = [
+          ["Off the step canvas", "Moving all ingredients into a dedicated sheet keeps the instruction text visible on phones."],
+          ["Shared checkbox state", "Checking an item here updates the <strong>This step</strong> card and header badge instantly."],
+          ["Two-column scannability", "Bold <code>tabular-nums</code> quantities align cleanly so cooks can read amounts at arm’s length."],
+        ];
+      } else if (state.sheet === "timers") {
+        label = "Timers sheet";
+        items = [
+          ["Restores + New timer", "Fixes the dead-end where the commented-out footer hid custom timer creation once 1 timer existed."],
+          ["No nested ••• menu", "Direct 1-tap trash/cancel replaces the 3-tap expand-then-delete flow."],
+          ["Consistent alert actions", "Finished timers show <strong>+2 min</strong> and <strong>Dismiss</strong> here, matching the banner and AlarmKit."],
+        ];
+      } else if (state.sheet === "new-timer") {
+        label = "New timer";
+        items = [
+          ["Seconds, minutes, and hours", "Adds ±5m, ±1m, and ±15s controls plus 9 presets up to 1h — no more tapping +1m 80 times."],
+          ["Clean back navigation", "Returns to the active timers list when other timers exist."],
+          ["Instant formatting", "Clocks stay aligned with <code>tabular-nums</code> throughout."],
+        ];
+      } else if (doneCount > 0) {
+        label = "Timer done";
+        items = [
+          ["Banner overrides rail", "When any timer hits 0:00, the ambient rail swaps to the high-contrast <strong>ready</strong> alert banner."],
+          ["Gloved-hand tap targets", "<strong>+2 min</strong> and <strong>Dismiss</strong> are raised to 48px height (up from 40px)."],
+          ["Batch clear", "When 2+ timers finish together, <strong>Dismiss all</strong> clears the queue in one tap."],
+        ];
+      } else if (state.stepIndex === 0 && STEPS[0].ingredientIds.length === 0) {
+        label = "Zero ingredients";
+        items = [
+          ["No ingredient dump", "Previously, a step with 0 matched ingredients expanded the entire 9–14 item recipe list underneath."],
+          ["Calm reading canvas", "Prep and boiling steps breathe naturally while all ingredients stay 1 tap away in the header."],
+          ["Swipeable steps", "Drag left/right or press arrow keys to glide between steps."],
+        ];
+      } else if (state.device === "tablet") {
+        label = "Tablet split";
+        items = [
+          ["Persistent reference pane", "Wide screens keep <strong>Used in this step</strong> + <strong>All other ingredients</strong> docked on the right."],
+          ["Responsive breakpoint", "Driven by <code>useWindowDimensions()</code> instead of static <code>Dimensions.get()</code>."],
+          ["Full-attention route", "Cook Mode lives in the root stack above tabs instead of inside the narrow tab split view."],
+        ];
+      } else {
+        label = `Step ${state.stepIndex + 1}`;
+        items = [
+          ["In-step Timer Card", "Range timers (e.g. <strong>15–20 min</strong>) show inline chips instead of opening a separate modal sheet, and morph in-place when running."],
+          ["Subtle prose highlights", "Ingredients use a calm warm underline and tint instead of heavy amber blocks next to noisy pill chips."],
+          ["Ambient rail deduplicates", "The bottom pill rail only shows timers from <em>other</em> steps or custom timers — never duplicating the current step’s timer."],
+          ["Top-bar clarity", "<strong>All Ingredients (2/9)</strong> and <strong>Timers</strong> are always visible as 44px icon buttons instead of buried in a menu."],
+        ];
+      }
+
+      badge.textContent = label;
+      list.innerHTML = items.map(([heading, desc]) => `
+        <li class="pl-3 border-l-2 border-[var(--primary)]">
+          <div class="font-medium text-[var(--foreground)]">${heading}</div>
+          <div class="text-[var(--muted-foreground)] mt-0.5">${desc}</div>
+        </li>
+      `).join("");
+    }
+
+    function renderDynamic() {
+      renderHeader();
+      renderBody();
+      renderRail();
+      if (state.sheet === "steps" || state.sheet === "timers" || state.sheet === "ingredients") {
+        renderSheet();
+      }
+      renderNotes();
+    }
+
+    function renderAll() {
+      renderTopControls();
+      renderHeader();
+      renderBody();
+      renderRail();
+      renderFooter();
+      renderSheet();
+      renderToast();
+      renderNotes();
+    }
+
+    // =========================================================================
+    // Outer Showcase Event Listeners
+    // =========================================================================
+    document.getElementById("btn-device-phone").addEventListener("click", () => {
+      state.device = "phone";
+      renderAll();
+    });
+    document.getElementById("btn-device-tablet").addEventListener("click", () => {
+      state.device = "tablet";
+      if (state.sheet === "ingredients") state.sheet = null;
+      renderAll();
+    });
+    document.getElementById("btn-theme-light").addEventListener("click", () => {
+      state.theme = "light";
+      renderTopControls();
+    });
+    document.getElementById("btn-theme-dark").addEventListener("click", () => {
+      state.theme = "dark";
+      renderTopControls();
+    });
+
+    document.getElementById("btn-scen-default").addEventListener("click", () => applyScenario("default"));
+    document.getElementById("btn-scen-zero").addEventListener("click", () => applyScenario("zero"));
+    document.getElementById("btn-scen-multi").addEventListener("click", () => applyScenario("multi"));
+    document.getElementById("btn-scen-done").addEventListener("click", () => applyScenario("done"));
+
+    document.querySelectorAll("[data-quick-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const act = btn.getAttribute("data-quick-action");
+        if (act === "open-steps") state.sheet = "steps";
+        else if (act === "open-ingredients") {
+          if (state.device === "tablet") {
+            showToast("All ingredients are already visible in the right pane on Tablet");
+            return;
+          }
+          state.sheet = "ingredients";
+        } else if (act === "open-timers") state.sheet = "timers";
+        else if (act === "open-new-timer") state.sheet = "new-timer";
+        renderSheet();
+        renderNotes();
+      });
+    });
+
+    // Keyboard navigation (ignore when typing inside the label input)
+    document.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      if (e.key === "Escape" && state.sheet) {
+        closeSheet();
+      } else if (!state.sheet && e.key === "ArrowRight" && state.stepIndex < STEPS.length - 1) {
+        goToStep(state.stepIndex + 1);
+      } else if (!state.sheet && e.key === "ArrowLeft" && state.stepIndex > 0) {
+        goToStep(state.stepIndex - 1);
+      }
+    });
+
+    // Boot default scenario
+    applyScenario("default");
+  </script>
+</body>
+</html>

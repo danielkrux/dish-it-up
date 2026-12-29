@@ -28,7 +28,7 @@ function TimerList({
   const [expandedTimerId, setExpandedTimerId] = useState<string | null>(null);
 
   return (
-    <View className="pb-2">
+    <View>
       {timers.map((timer) => {
         const canJump =
           (currentRecipeId !== undefined &&

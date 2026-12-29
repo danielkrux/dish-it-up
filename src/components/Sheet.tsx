@@ -144,9 +144,7 @@ export function Sheet({
   ) : undefined;
 
   const footerElement = footer ? (
-    <View className="border-t border-border bg-background px-5 pt-3">
-      {footer}
-    </View>
+    <View className=" border-border px-5 pt-3">{footer}</View>
   ) : undefined;
 
   return (

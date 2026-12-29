@@ -284,11 +284,72 @@
         border-radius: 36px;
       }
     }
-    .timer-tools { display:flex; gap:10px; color:var(--diu-accent); }
-    .timer-tools button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; flex:1; font-size:15px; font-weight:700; border-radius:14px; background:var(--diu-primary-soft); }
-    .timer-tools button[aria-expanded] { flex:0 0 44px; background:transparent; color:var(--diu-muted); }
-    .timer-tools button[aria-expanded=true], .timer-tools button:active { background:var(--diu-surface); }
-    [data-timer-list] button:disabled:not(.flex-1) { opacity:.45; }
+    #sheet-layouts, #duration-layouts { display:flex; flex-wrap:wrap; gap:4px; }
+    #sheet-layouts button, #duration-layouts button { padding:7px 11px; font-size:12px; font-weight:700; border-radius:8px; }
+    #sheet-layouts [aria-pressed=true], #duration-layouts [aria-pressed=true] { background:var(--primary); color:var(--primary-foreground); }
+    .duration-editor { display:grid; grid-template-columns:repeat(3,1fr); align-items:center; position:relative; margin:12px 0; font-variant-numeric:tabular-nums; }
+    .duration-editor.wheels::before { content:''; position:absolute; inset:calc(50% - 22px) 0; border-radius:12px; background:var(--diu-surface); }
+    .wheel-column { position:relative; }
+    .wheel-column b { position:absolute; top:50%; left:55%; transform:translateY(-50%); font-size:16px; pointer-events:none; }
+    .wheel { height:220px; overflow-y:auto; overscroll-behavior:contain; scroll-snap-type:y mandatory; padding-block:88px; mask-image:linear-gradient(transparent,black 37%,black 63%,transparent); }
+    .wheel span { display:block; text-align:right; padding-right:51%; line-height:44px; height:44px; font-size:24px; scroll-snap-align:center; cursor:pointer; color:var(--diu-muted); }
+    .wheel span.selected { font-weight:700; color:var(--diu-fg); }
+    .duration-editor.digits { padding:30px 0; }
+    .digits label { position:relative; text-align:center; color:var(--diu-muted); font-size:14px; min-width:0; }
+    .digits label + label::before { content:':'; position:absolute; left:0; transform:translateX(-50%); font-size:38px; line-height:68px; }
+    .digits input { display:block; width:90%; margin:0 auto 4px; border-radius:12px; font-size:clamp(34px,10vw,48px); line-height:68px; font-weight:700; background:transparent; color:var(--diu-fg); text-align:center; }
+    .digits input:focus { outline:none; background:var(--diu-primary-soft); color:var(--diu-accent); }
+    .timer-field { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; border-top:1px solid var(--diu-border); font-size:16px; }
+    .timer-field :is(input,select) { flex:1; min-width:0; background:transparent; text-align:right; color:var(--diu-accent); padding:8px 0; }
+    .timer-field input::placeholder { color:var(--diu-muted); }
+    .start-custom { margin:16px 0 4px; background:var(--diu-primary); color:var(--diu-on-primary); border-radius:16px; min-height:50px; font-weight:700; font-size:17px; }
+    .start-custom:disabled { opacity:.4; }
+    .duration-suggestions { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:14px; }
+    .duration-suggestions button { flex:1; min-height:44px; border-radius:14px; font-weight:700; background:var(--diu-surface); }
+    .duration-suggestions button[aria-pressed=true] { color:var(--diu-accent); background:var(--diu-primary-soft); box-shadow:inset 0 0 0 1.5px currentColor; }
+    .duration-suggestions + .duration-editor { margin-top:0; }
+    .timer-sheet { margin:0 6px 6px; border-radius:36px; padding:8px 18px 18px; }
+    .timer-heading { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; text-align:center; }
+    .timer-heading h2 { grid-column:2; font-size:25px; font-weight:700; }
+    .timer-heading button { display:grid; place-items:center; height:44px; border-radius:50%; background:var(--diu-surface-elevated); }
+    .timer-entry { display:grid; align-items:center; column-gap:10px; row-gap:8px; padding:14px 0; border-bottom:1px solid var(--diu-border); }
+    .timer-entry button, .new-timer { display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; font-size:15px; font-weight:700; color:var(--diu-accent); }
+    .timer-entry button:active:not(:disabled), .new-timer:active { opacity:.65; }
+    .timer-entry .timer-name { grid-area:name; min-width:0; display:block; text-align:left; color:var(--diu-fg); font-size:17px; line-height:1.25; overflow-wrap:anywhere; }
+    .timer-name small { display:flex; align-items:center; gap:4px; margin-top:3px; color:var(--diu-muted); font-size:14px; font-weight:400; }
+    .timer-name:disabled { cursor:default; }
+    .timer-time { grid-area:time; font-size:40px; letter-spacing:-.045em; font-weight:700; line-height:1.1; }
+    .timer-entry.paused .timer-time { color:var(--diu-muted); }
+    .timer-entry.done .timer-time, .timer-entry.done small { color:var(--diu-highlight-fg); }
+    .timer-entry .timer-extra { grid-area:more; width:44px; justify-self:end; color:var(--diu-muted); }
+    .timer-plus { grid-area:plus; padding:0 14px; white-space:nowrap; }
+    .timer-main { grid-area:main; }
+    .timer-plus, .timer-main { background:var(--diu-primary-soft); border-radius:14px; }
+    .done .timer-main { background:var(--diu-ready); color:var(--diu-on-ready); }
+    [data-layout=list] .timer-entry { grid-template-areas:'name time time' 'main plus more'; grid-template-columns:1fr 1fr auto; row-gap:12px; padding:18px 0; }
+    [data-layout=list] .timer-time { text-align:right; font-size:34px; }
+    [data-layout=clock] .timer-entry { grid-template-areas:'time main' 'name main' 'plus more'; grid-template-columns:1fr auto; row-gap:2px; padding:19px 0 8px; }
+    [data-layout=clock] .timer-time { font-size:46px; font-weight:400; }
+    [data-layout=clock] .timer-name { min-height:0; font-size:15px; }
+    [data-layout=clock] .timer-name small { display:inline; }
+    [data-layout=clock] .timer-name small::before { content:' · '; }
+    [data-layout=clock] .timer-name svg { display:inline; }
+    [data-layout=clock] .timer-plus { justify-self:start; background:none; padding:0; }
+    [data-layout=clock] .timer-extra { justify-self:center; }
+    [data-layout=compact] .timer-entry { grid-template-areas:'name name more' 'time plus main'; grid-template-columns:1fr auto auto; }
+    [data-layout=compact] .timer-plus { border-radius:24px; }
+    .timer-entry .round-control { position:relative; width:54px; height:54px; border-radius:50%; }
+    [data-layout=clock] .round-control { width:64px; height:64px; }
+    .round-control .dial { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+    .new-timer { width:100%; margin-top:8px; font-size:17px; }
+    .timer-popup { position:absolute; z-index:35; inset:0; }
+    .timer-popup > div { position:absolute; right:22px; width:206px; padding:4px 0; border-radius:18px; background:var(--diu-surface-elevated); box-shadow:var(--diu-popover-shadow); }
+    .timer-popup button { width:100%; display:flex; align-items:center; justify-content:space-between; padding:0 16px; min-height:46px; font-size:15px; }
+    .timer-popup button + button { border-top:1px solid var(--diu-border); }
+    .timer-popup button:disabled { opacity:.45; }
+    .timer-popup button:last-child { color:var(--diu-danger); }
+    .timer-popup button:active { background:var(--diu-surface); }
+    @media (max-width:360px) { .timer-sheet { padding-inline:12px; } .timer-entry { column-gap:6px; } .timer-time { font-size:32px; } .timer-plus { padding:0 9px; } }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -329,12 +390,25 @@
         <button data-style-choice="countdown"><span aria-hidden="true" class="tabular">(5:15)</span>Countdown</button>
       </div>
     </div>
+    <div class="max-w-[1280px] mx-auto mt-1 flex flex-wrap items-center gap-2">
+      <span class="text-xs font-semibold text-[var(--muted-foreground)] mr-1">Timer sheet:</span>
+      <div id="sheet-layouts" role="group" aria-label="Timer sheet layout">
+        <button data-sheet-choice="list">A · Refined list</button>
+        <button data-sheet-choice="clock">B · Clock</button>
+        <button data-sheet-choice="compact">C · Compact kitchen</button>
+      </div>
+      <span class="text-xs font-semibold text-[var(--muted-foreground)] ml-2">New timer:</span>
+      <div id="duration-layouts" role="group" aria-label="New timer input">
+        <button data-duration-choice="wheels">iOS wheel</button>
+        <button data-duration-choice="digits">Type duration</button>
+      </div>
+    </div>
   </header>
   <!-- Phone Previews -->
   <main class="max-w-[1280px] mx-auto px-3 sm:px-6 py-6 sm:py-8">
     <div id="phones-container" class="flex flex-wrap items-start justify-center gap-6 sm:gap-10"></div>
     <p class="text-center text-xs text-[var(--muted-foreground)] mt-6 max-w-xl mx-auto">
-      Tap any highlighted time inside an instruction to start a timer (exact times start immediately; ranges open a quick picker). Tap the timer strip above Next step, center recipe title, or <strong class="text-[var(--foreground)]">⋯</strong> menu to open sheets on demand.
+      Tap a duration to adjust it before starting. For a range, choose either suggestion or set your own time. Tap a running timer to manage it.
     </p>
   </main>
   <!-- Design Notes Modal -->
@@ -362,7 +436,7 @@
         <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--background)] space-y-1.5">
           <h3 class="font-bold text-sm">Where each action lives</h3>
           <ul class="list-disc pl-4 space-y-1 text-[var(--muted-foreground)]">
-            <li><strong class="text-[var(--foreground)]">Recipe timers</strong> → tap duration inside the step (exact = 1-tap start; range = compact picker sheet).</li>
+            <li><strong class="text-[var(--foreground)]">Recipe timers</strong> → New timer opens at the suggested time. Ranges start at the lower bound so you can check the food early.</li>
             <li><strong>Running timers</strong> → tap the strip above Next step to manage all timers.</li>
             <li><strong class="text-[var(--foreground)]">Switch recipes</strong> → tap center title (<code class="font-mono">Linguine ▾</code>) to open <strong class="text-[var(--foreground)]">Cooking Now</strong> sheet.</li>
             <li><strong class="text-[var(--foreground)]">Add / custom / done</strong> → tucked inside the <strong class="text-[var(--foreground)]">⋯</strong> popover menu.</li>
@@ -657,12 +731,36 @@
         ]
       }
     ];
+    RECIPES.push({
+      id:'beenham', name:'Beenham met sinaasappelglaze en couscous', shortName:'Beenham',
+      time:45, servings:4, category:'Dinner', plannedToday:true,
+      ingredients: ['peen','uien','kaneel','olie','beenham','couscous'].map((name, index) => ({id:`ham-${index}`, name, amount:['2','2','1','2','500','250'][index], unit:['','','tl','el','g','g'][index]})),
+      steps: [
+        'Verwarm de oven voor op 175°C. Schil de peen en snijd in halve plakken van 1 cm. Snijd de uien in parten. Doe de groenten in de ovenschaal en meng met de kaneel, olie, zout en peper.',
+        'Leg de beenham op de groenten.', 'Bestrijk de beenham met de sinaasappelglaze.',
+        'Rooster de beenham en groenten in de oven.', 'Bereid de couscous volgens de aanwijzingen op de verpakking.', 'Snijd de beenham in plakken en serveer met de groenten en couscous.'
+      ].map((text, index) => ({text, phrases:index ? [] : ['peen','uien','kaneel','olie'], ingredientIds:index ? [] : ['ham-0','ham-1','ham-2','ham-3'], timers:[]}))
+    });
+    RECIPES.push({
+      id:'gehakt', name:'Gehaktballetjes in tomatensaus', shortName:'Gehaktballetjes',
+      time:25, servings:4, category:'Dinner', plannedToday:false,
+      ingredients:[{id:'g1',amount:'2',unit:'el',name:'olijfolie'},{id:'g2',amount:'400',unit:'g',name:'gehakt'},{id:'g3',amount:'400',unit:'ml',name:'tomatensaus'}],
+      steps:[
+        {text:'Draai kleine balletjes van het gehakt.', phrases:['gehakt'], ingredientIds:['g2'], timers:[]},
+        {text:'Verhit 2 el olijfolie in een ruime koekenpan op hoog vuur en bak de gehaktballetjes in 2–3 minuten rondom bruin.', phrases:['olijfolie'], ingredientIds:['g1'], timers:[{id:'brown-meatballs', matchText:'2–3 minuten', label:'Gehaktballetjes bakken', minSeconds:120, choices:[2,3]}]},
+        {text:'Voeg de tomatensaus toe en laat de gehaktballetjes garen.', phrases:['tomatensaus'], ingredientIds:['g3'], timers:[]}
+      ]
+    });
     const PRESETS = [
       { id: 'default', label: '1. Calm Default' },
       { id: 'multi', label: '2. Multi-Recipe + Timers' },
       { id: 'timers', label: '3. Timers Sheet' },
       { id: 'recipes', label: '4. Switch / Add Recipe' },
-      { id: 'done', label: '5. Timer Done Alert' }
+      { id: 'done', label: '5. Timer Done Alert' },
+      { id: 'kitchen', label: '6. Paused + running' },
+      { id: 'new', label: '7. New timer' },
+      { id: 'range', label: '8. Range · 2–3 min' },
+      { id: 'exact', label: '9. Exact · 3 min' }
     ];
     const getRecipe = (id) => RECIPES.find((r) => r.id === id);
     // ---------- State ----------
@@ -671,19 +769,21 @@
       viewMode: narrowMQ.matches ? 'light' : 'both',
       activePreset: 'multi',
       inlineStyle: 'ring',
+      sheetLayout: 'compact',
       sessionIds: ['linguine', 'kaassaus'],
       activeRecipeId: 'linguine',
       recipeState: {},
       timers: [],
       menuOpen: false,
-      sheet: null, // null | 'rangeTimer' | 'timers' | 'recipes' | 'finish'
+      sheet: null,
       timersView: 'list', // 'list' | 'custom'
       recipesView: 'current', // 'current' | 'add'
       recipesFromCurrent: false,
-      rangeDraft: null, // { recipeId, stepIndex, def, selectedMin }
+      timerSource: null,
       addSearch: '',
       addFilter: 'All',
-      customTimerMinutes: 10,
+      durationMode: 'wheels',
+      duration: [0, 10, 0],
       customTimerLabel: '',
       customTimerRecipeId: 'linguine',
       finishSelected: {},
@@ -738,17 +838,37 @@
       clearTimeout(toastTimeout);
       state.menuOpen = false;
       state.sheet = null;
-      state.rangeDraft = null;
+      state.timerSource = null;
       state.addSearch = '';
       state.addFilter = 'All';
-      if (presetId === 'default') {
+      if (presetId === 'range' || presetId === 'exact') {
+        const recipeId = presetId === 'range' ? 'gehakt' : 'broccoli';
+        const stepIndex = presetId === 'range' ? 1 : 2;
+        state.activeRecipeId = recipeId;
+        state.sessionIds = [recipeId];
+        state.recipeState = {};
+        ensureRecipeState(recipeId).stepIndex = stepIndex;
+        state.timers = [];
+        prepareTimer({recipeId, stepIndex, def:getRecipe(recipeId).steps[stepIndex].timers[0]});
+      } else if (presetId === 'kitchen') {
+        state.sessionIds = ['beenham'];
+        state.activeRecipeId = 'beenham';
+        state.recipeState = {};
+        state.sheet = 'timers';
+        state.timersView = 'list';
+        state.timers = [14, 10].map(minutes => ({
+          id:`kitchen-${minutes}`, recipeId:'beenham', stepIndex:null, defId:null,
+          label:`${minutes} min timer`, totalSeconds:minutes * 60,
+          remainingSeconds:minutes === 14 ? 393 : 586, status:minutes === 14 ? 'paused' : 'running'
+        }));
+      } else if (presetId === 'default') {
         state.sessionIds = ['linguine'];
         state.activeRecipeId = 'linguine';
         state.recipeState = {
           linguine: { stepIndex: 0, completedIds: new Set(), showAllIngredients: false }
         };
         state.timers = [];
-      } else if (presetId === 'multi' || presetId === 'timers' || presetId === 'recipes') {
+      } else if (['multi','timers','recipes','new'].includes(presetId)) {
         state.sessionIds = ['linguine', 'kaassaus'];
         state.activeRecipeId = 'linguine';
         state.recipeState = {
@@ -777,7 +897,10 @@
             status: 'running'
           }
         ];
-        if (presetId === 'timers') {
+        if (presetId === 'new') {
+          state.activeRecipeId = 'kaassaus';
+          prepareTimer();
+        } else if (presetId === 'timers') {
           state.sheet = 'timers';
           state.timersView = 'list';
         } else if (presetId === 'recipes') {
@@ -859,8 +982,7 @@
       if (running.length) return { type: 'running', text: formatShortClock(running[0].remainingSeconds), timerId: running[0].id };
       return { type: 'paused', text: formatShortClock(rTimers[0].remainingSeconds), timerId: rTimers[0].id };
     }
-    function createTimer(recipeId, stepIndex, defId, label, minutes) {
-      const seconds = Math.max(60, minutes * 60);
+    function createTimer(recipeId, stepIndex, defId, label, seconds) {
       state.timers.unshift({
         id: 'tm-' + (timerSeq++),
         defId,
@@ -871,7 +993,7 @@
         remainingSeconds: seconds,
         status: 'running'
       });
-      showToast(`Timer started · ${minutes}:00`);
+      showToast(`Timer started · ${formatShortClock(seconds)}`);
     }
     function handleInlineTimerTap(recipeId, stepIndex, defId) {
       const existing = findTimerByDef(defId);
@@ -885,22 +1007,18 @@
       const recipe = getRecipe(recipeId);
       const def = recipe.steps[stepIndex].timers.find((d) => d.id === defId);
       if (!def) return;
-      // Range durations open compact picker sheet; exact durations start immediately in 1 tap
-      if (def.choices && def.choices.length > 0) {
-        state.menuOpen = false;
-        state.rangeDraft = {
-          recipeId,
-          stepIndex,
-          def,
-          selectedMin: Math.round(def.minSeconds / 60)
-        };
-        state.sheet = 'rangeTimer';
-        render(true);
-      } else {
-        const mins = Math.round(def.minSeconds / 60);
-        createTimer(recipeId, stepIndex, def.id, def.label, mins);
-        render(true);
-      }
+      prepareTimer({recipeId, stepIndex, def});
+      render(true);
+    }
+    function prepareTimer(source = null) {
+      const seconds = source?.def.minSeconds ?? 600;
+      state.duration = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+      state.timerSource = source;
+      state.customTimerLabel = source?.def.label ?? '';
+      state.customTimerRecipeId = source?.recipeId ?? state.activeRecipeId;
+      state.menuOpen = false;
+      state.sheet = 'timers';
+      state.timersView = 'custom';
     }
     // ---------- Dual-highlighted instruction (only way to start recipe timers) ----------
     function remainingPercent(timer) {
@@ -1158,120 +1276,163 @@
       `;
     }
     // ---------- Bottom Sheets ----------
+    const units = [
+      {name:'Hours', short:'hr', max:23},
+      {name:'Minutes', short:'min', max:59},
+      {name:'Seconds', short:'sec', max:59}
+    ];
+    function customSeconds() {
+      const [hours, minutes, seconds] = state.duration;
+      return hours * 3600 + minutes * 60 + seconds;
+    }
+    function renderNewTimer() {
+      const choices = state.timerSource?.def.choices || [];
+      const suggestions = choices.length > 1 ? [choices[0], choices.at(-1)] : [];
+      if (!state.sessionIds.includes(state.customTimerRecipeId)) state.customTimerRecipeId = state.activeRecipeId;
+      return `<div class="timer-heading">
+          ${state.timers.length && !state.timerSource ? `<button data-action="timersViewList" aria-label="Back to timers">${icon('arrowLeft',20)}</button>` : ''}
+          <h2 class="diu-display">New timer</h2>
+          <button data-action="closeSheet" aria-label="Close">${icon('x',21)}</button>
+        </div>
+        ${suggestions.length ? `<div class="duration-suggestions" role="group" aria-label="Recipe suggestions">
+          ${suggestions.map(minutes => `<button data-action="suggestDuration:${minutes}" data-suggestion="${minutes}" aria-pressed="${customSeconds() === minutes * 60}">${minutes} min</button>`).join('')}
+        </div>` : ''}
+        <div class="duration-editor ${state.durationMode}">
+          ${units.map((unit,index) => state.durationMode === 'digits'
+            ? `<label><input data-unit="${index}" inputmode="numeric" maxlength="2" value="${String(state.duration[index]).padStart(2,'0')}">${unit.name}</label>`
+            : `<div class="wheel-column"><div class="wheel no-scrollbar" data-unit="${index}" role="spinbutton" tabindex="0" aria-label="${unit.name}" aria-valuemin="0" aria-valuemax="${unit.max}" aria-valuenow="${state.duration[index]}">
+                ${Array.from({length:unit.max+1},(_,value)=>`<span data-value="${value}" aria-hidden="true">${value}</span>`).join('')}
+              </div><b>${unit.short}</b></div>`).join('')}
+        </div>
+        <label class="timer-field">Label<input data-input="customTimerLabel" placeholder="Optional" value="${escapeHtml(state.customTimerLabel)}"></label>
+        ${state.sessionIds.length > 1 && !state.timerSource ? `<label class="timer-field">Recipe<select data-recipe-choice>
+          ${state.sessionIds.map(id => `<option value="${id}" ${state.customTimerRecipeId === id ? 'selected' : ''}>${escapeHtml(getRecipe(id).shortName)}</option>`).join('')}
+        </select></label>` : ''}
+        <button class="diu-btn start-custom" data-action="startCustomTimer" ${customSeconds() ? '' : 'disabled'}>Start timer</button>`;
+    }
+    function setDurationUnit(index, value, source) {
+      const next = Math.max(0, Math.min(units[index].max, value));
+      state.duration[index] = next;
+      document.querySelectorAll(`[data-unit="${index}"]`).forEach(control => {
+        if (control.matches('input')) {
+          if (source !== control || value !== next) control.value = String(next).padStart(2,'0');
+          return;
+        }
+        control.setAttribute('aria-valuenow', next);
+        control.querySelector('.selected')?.classList.remove('selected');
+        control.children[next].classList.add('selected');
+        if (control !== source) control.scrollTop = next * 44;
+      });
+      document.querySelectorAll('[data-suggestion]').forEach(button => {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.suggestion) * 60 === customSeconds()));
+      });
+      document.querySelectorAll('.start-custom').forEach(button => button.disabled = !customSeconds());
+    }
+    function bindDurationEditor(container) {
+      container.querySelectorAll('[data-recipe-choice]').forEach(select => {
+        select.onchange = () => {
+          state.customTimerRecipeId = select.value;
+          container.querySelectorAll('[data-recipe-choice]').forEach(other => other.value = select.value);
+        };
+      });
+      container.querySelectorAll('[data-unit]').forEach(control => {
+        const index = Number(control.dataset.unit);
+        if (control.matches('input')) {
+          control.onfocus = () => control.select();
+          control.onclick = () => control.select();
+          control.onblur = () => control.value = String(state.duration[index]).padStart(2,'0');
+          control.oninput = () => {
+            control.value = control.value.replace(/\D/g,'');
+            setDurationUnit(index, Number(control.value), control);
+            if (control.value.length === 2) control.closest('.digits').querySelector(`[data-unit="${index+1}"]`)?.focus();
+          };
+          return;
+        }
+        control.scrollTop = state.duration[index] * 44;
+        control.children[state.duration[index]].classList.add('selected');
+        control.onscroll = () => {
+          const next = Math.round(control.scrollTop / 44);
+          if (control.isConnected && next !== state.duration[index]) setDurationUnit(index,next,control);
+        };
+        control.onclick = event => {
+          if (event.target.dataset.value != null) setDurationUnit(index,Number(event.target.dataset.value));
+        };
+        control.onkeydown = event => {
+          const delta = {ArrowDown:1, ArrowUp:-1, PageDown:5, PageUp:-5}[event.key];
+          if (!delta) return;
+          event.preventDefault();
+          setDurationUnit(index,state.duration[index]+delta);
+        };
+      });
+    }
+    function renderTimerList() {
+      return `<div class="timer-heading">
+          <h2 class="diu-display">Timers</h2>
+          <button data-action="closeSheet" aria-label="Close">${icon('x', 21)}</button>
+        </div>
+        <div data-timer-list data-layout="${state.sheetLayout}" class="overflow-y-auto no-scrollbar min-h-0 max-h-[420px]">
+          ${state.timers.map(renderTimerEntry).join('') || '<p class="py-5">No active timers</p>'}
+        </div>
+        <button data-action="timersViewCustom" class="new-timer shrink-0">${icon('plus', 19)} New timer</button>`;
+    }
+    function renderTimerEntry(timer) {
+      const done = timer.status === 'done';
+      const paused = timer.status === 'paused';
+      const round = state.sheetLayout !== 'list';
+      const jump = timer.recipeId !== state.activeRecipeId || (timer.stepIndex != null && timer.stepIndex !== ensureRecipeState(timer.recipeId).stepIndex);
+      const title = escapeHtml(timer.label);
+      const context = [done ? 'Done' : paused ? 'Paused' : '', state.sessionIds.length > 1 ? escapeHtml(getRecipe(timer.recipeId).shortName) : '', timer.stepIndex != null ? `Step ${timer.stepIndex + 1}` : ''].filter(Boolean).join(' · ');
+      const action = done ? 'Dismiss' : paused ? 'Resume' : 'Pause';
+      const dial = round && !done ? `<svg class="dial" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+          <circle cx="28" cy="28" r="26" opacity=".16"/>
+          <circle data-dial="${timer.id}" cx="28" cy="28" r="26" pathLength="100" stroke-linecap="round" stroke-dasharray="${remainingPercent(timer)} 100"/>
+        </svg>` : '';
+      return `<div class="timer-entry ${timer.status}">
+        <button class="timer-name" ${jump ? `data-action="jumpToTimer:${timer.id}"` : 'disabled'}>${title}${context ? `<small>${context}${jump ? icon('chevronRight',14) : ''}</small>` : ''}</button>
+        <span class="timer-time tabular" data-timer-clock="${timer.id}">${formatShortClock(timer.remainingSeconds)}</span>
+        <button class="timer-main ${round ? 'round-control' : ''}" data-action="${done ? 'dismissTimer' : 'toggleTimer'}:${timer.id}" aria-label="${action} ${title}">
+          ${dial}${icon(done ? 'check' : paused ? 'play' : 'pause', round ? 23 : 16, 2.4)}${round ? '' : action}
+        </button>
+        <button class="timer-plus" data-action="adjustTimer:${timer.id}:60" aria-label="Add one minute to ${title}">+1 min</button>
+        ${done ? '' : `<button class="timer-extra" data-action="timerOptions:${timer.id}" aria-label="More options for ${title}" aria-expanded="false">${icon('more',21)}</button>`}
+      </div>`;
+    }
+    function openTimerOptions(trigger, timer) {
+      const phone = trigger.closest('[data-phone]');
+      const popup = document.createElement('div');
+      popup.className = 'timer-popup';
+      popup.dataset.action = 'closeOptions';
+      popup.innerHTML = `<div>
+        <button data-action="adjustTimer:${timer.id}:-60" ${timer.remainingSeconds <= 60 ? 'disabled' : ''}>Subtract 1 min ${icon('minus',18)}</button>
+        <button data-action="restartTimer:${timer.id}">Restart ${icon('timer',18)}</button>
+        <button data-action="deleteTimer:${timer.id}">Delete timer ${icon('trash',18)}</button>
+      </div>`;
+      phone.append(popup);
+      const panel = popup.firstElementChild;
+      const top = trigger.getBoundingClientRect().top - popup.getBoundingClientRect().top;
+      panel.style.top = `${top - panel.offsetHeight - 4}px`;
+      trigger.setAttribute('aria-expanded','true');
+      panel.querySelector('button:enabled').focus({preventScroll:true});
+    }
+    function closeTimerOptions() {
+      const popup = document.querySelector('.timer-popup');
+      if (!popup) return;
+      const trigger = popup.closest('[data-phone]').querySelector('.timer-extra[aria-expanded=true]');
+      popup.remove();
+      trigger?.setAttribute('aria-expanded','false');
+      trigger?.focus({preventScroll:true});
+    }
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeTimerOptions();
+    });
     function renderSheetOverlay() {
       if (!state.sheet) return '';
       let body = '';
-      if (state.sheet === 'rangeTimer' && state.rangeDraft) {
-        const { def, selectedMin } = state.rangeDraft;
-        body = `
-          <div class="flex items-start justify-between gap-2 pb-4">
-            <div>
-              <h2 class="diu-display text-[23px] leading-7 font-bold" style="color:var(--diu-fg);">${escapeHtml(def.label)}</h2>
-              <p class="text-[13px] mt-0.5" style="color:var(--diu-muted);">Choose duration from step (${escapeHtml(def.matchText)})</p>
-            </div>
-            <button type="button" data-action="closeSheet" aria-label="Close" class="diu-btn w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:var(--diu-surface);color:var(--diu-fg);">${icon('x', 18, 2.2)}</button>
-          </div>
-          <div class="grid grid-cols-3 gap-2.5 mb-5">
-            ${def.choices.map((m) => {
-              const sel = m === selectedMin;
-              return `
-                <button type="button" data-action="pickRangeDraft:${m}" class="diu-btn min-h-[54px] rounded-2xl text-[16px] font-bold tabular border" style="background:${sel ? 'var(--diu-primary-soft)' : 'var(--diu-surface)'};border-color:${sel ? 'var(--diu-primary)' : 'var(--diu-border)'};color:${sel ? 'var(--diu-accent)' : 'var(--diu-fg)'};">
-                  ${m} min
-                </button>
-              `;
-            }).join('')}
-          </div>
-          <button type="button" data-action="confirmRangeTimer" class="diu-btn w-full min-h-[50px] rounded-2xl flex items-center justify-center gap-2 text-[16px] font-bold tabular" style="background:var(--diu-primary);color:var(--diu-on-primary);">
-            ${icon('play', 16, 2.4)}
-            <span>Start ${selectedMin}:00</span>
-          </button>
-        `;
-      } else if (state.sheet === 'timers') {
-        if (state.timersView === 'custom' || state.timers.length === 0) {
-          const quick = [1, 3, 5, 10, 15, 20, 30];
-          const canGoBack = state.timers.length > 0;
-          body = `
-            <div class="flex items-center justify-between gap-2 pb-3">
-              <div class="flex items-center gap-2">
-                ${canGoBack ? `<button type="button" data-action="timersViewList" aria-label="Back to timers" class="diu-btn w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--diu-surface);color:var(--diu-fg);">${icon('arrowLeft', 18, 2.2)}</button>` : ''}
-                <h2 class="diu-display text-[23px] leading-7 font-bold" style="color:var(--diu-fg);">New timer</h2>
-              </div>
-              <button type="button" data-action="closeSheet" aria-label="Close" class="diu-btn w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--diu-surface);color:var(--diu-fg);">${icon('x', 18, 2.2)}</button>
-            </div>
-            <div class="flex flex-wrap gap-1.5 mb-4">
-              ${quick.map((m) => {
-                const sel = state.customTimerMinutes === m;
-                return `<button type="button" data-action="setCustomMin:${m}" class="diu-btn h-9 px-3 rounded-full text-[13px] font-bold tabular border" style="background:${sel ? 'var(--diu-primary)' : 'var(--diu-surface)'};border-color:${sel ? 'var(--diu-primary)' : 'var(--diu-border)'};color:${sel ? 'var(--diu-on-primary)' : 'var(--diu-fg)'};">${m}m</button>`;
-              }).join('')}
-            </div>
-            <div class="flex items-center justify-between rounded-2xl p-3 border mb-4" style="background:var(--diu-surface);border-color:var(--diu-border);">
-              <button type="button" data-action="stepCustomMin:-1" aria-label="Decrease minutes" class="diu-btn w-11 h-11 rounded-full flex items-center justify-center border" style="background:var(--diu-bg);border-color:var(--diu-border);color:var(--diu-fg);">${icon('minus', 19, 2.3)}</button>
-              <div class="text-center">
-                <div class="text-[32px] leading-9 font-bold tabular" style="color:var(--diu-fg);">${formatClock(state.customTimerMinutes * 60)}</div>
-                <div class="text-[12px]" style="color:var(--diu-muted);">${state.customTimerMinutes} minute${state.customTimerMinutes === 1 ? '' : 's'}</div>
-              </div>
-              <button type="button" data-action="stepCustomMin:1" aria-label="Increase minutes" class="diu-btn w-11 h-11 rounded-full flex items-center justify-center border" style="background:var(--diu-bg);border-color:var(--diu-border);color:var(--diu-fg);">${icon('plus', 19, 2.3)}</button>
-            </div>
-            <label class="block text-[12px] font-bold mb-1.5" style="color:var(--diu-muted);">Label (optional)</label>
-            <input data-input="customTimerLabel" type="text" value="${escapeHtml(state.customTimerLabel)}" placeholder="e.g. Check oven, Rest pasta" class="w-full h-11 px-3.5 rounded-2xl border text-[14px] outline-none mb-3.5" style="border-color:var(--diu-border);color:var(--diu-fg);background:var(--diu-surface);" />
-            ${state.sessionIds.length >= 2 ? `
-              <label class="block text-[12px] font-bold mb-1.5" style="color:var(--diu-muted);">Recipe</label>
-              <div class="flex flex-wrap gap-1.5 mb-4">
-                ${state.sessionIds.map((id) => {
-                  const r = getRecipe(id);
-                  const sel = state.customTimerRecipeId === id;
-                  return `<button type="button" data-action="setCustomRecipe:${id}" class="diu-btn h-9 pl-1.5 pr-3 rounded-full flex items-center gap-1.5 text-[13px] font-bold border" style="background:${sel ? 'var(--diu-primary)' : 'var(--diu-surface)'};border-color:${sel ? 'var(--diu-primary)' : 'var(--diu-border)'};color:${sel ? 'var(--diu-on-primary)' : 'var(--diu-fg)'};">
-                    ${dishThumb(id, 22, 999)}
-                    <span>${escapeHtml(r.shortName)}</span>
-                  </button>`;
-                }).join('')}
-              </div>
-            ` : ''}
-            <button type="button" data-action="startCustomTimer" class="diu-btn w-full min-h-[48px] rounded-2xl flex items-center justify-center gap-2 text-[16px] font-bold" style="background:var(--diu-primary);color:var(--diu-on-primary);">
-              ${icon('play', 16, 2.4)}
-              <span>Start timer</span>
-            </button>
-          `;
+      if (state.sheet === 'timers') {
+        if (state.timersView === 'custom') {
+          body = renderNewTimer();
         } else {
-          body = `
-            <div class="flex items-center justify-between gap-2 pb-3">
-              <h2 class="diu-display text-[23px] leading-7 font-bold" style="color:var(--diu-fg);">Timers</h2>
-              <button type="button" data-action="closeSheet" aria-label="Close" class="diu-btn w-9 h-9 rounded-full flex items-center justify-center" style="background:var(--diu-surface);color:var(--diu-fg);">${icon('x', 18, 2.2)}</button>
-            </div>
-            <div data-timer-list class="overflow-y-auto no-scrollbar min-h-0 max-h-[410px]">
-              ${state.timers.length ? '' : '<p class="py-5" style="color:var(--diu-muted);">No active timers</p>'}
-              ${state.timers.map(timer => {
-                const recipe = getRecipe(timer.recipeId);
-                const done = timer.status === 'done';
-                const paused = timer.status === 'paused';
-                const expanded = state.timerOptions === timer.id;
-                const jump = timer.recipeId !== state.activeRecipeId || (timer.stepIndex != null && timer.stepIndex !== ensureRecipeState(timer.recipeId).stepIndex);
-                const title = escapeHtml(timer.label);
-                return `
-                  <div class="py-4 border-b" style="border-color:var(--diu-border);">
-                    <div class="flex items-center gap-3 mb-3">
-                      <button ${jump ? `data-action="jumpToTimer:${timer.id}"` : 'disabled'} class="flex-1 min-w-0 text-left min-h-[44px]">
-                        <span class="block text-[17px] font-bold leading-tight break-words" style="color:var(--diu-fg);">${title}</span>
-                        <span class="flex items-center gap-1 mt-1 text-[13px]" style="color:var(--diu-muted);">${escapeHtml(recipe.shortName)}${timer.stepIndex != null ? ` · Step ${timer.stepIndex + 1}` : ''}${paused ? ' · Paused' : done ? ' · Done' : ''}${jump ? icon('chevronRight', 14) : ''}</span>
-                      </button>
-                      <span data-timer-clock="${timer.id}" class="tabular text-[34px] leading-none tracking-tight font-bold" style="color:${done ? 'var(--diu-highlight-fg)' : paused ? 'var(--diu-muted)' : 'var(--diu-fg)'};">${formatShortClock(timer.remainingSeconds)}</span>
-                    </div>
-                    <div class="timer-tools">
-                      <button data-action="${done ? 'dismissTimer' : 'toggleTimer'}:${timer.id}">${icon(done ? 'check' : paused ? 'play' : 'pause', 16)}${done ? 'Dismiss' : paused ? 'Resume' : 'Pause'}</button>
-                      <button data-action="adjustTimer:${timer.id}:60">+1 min</button>
-                      ${done ? '' : `<button data-action="timerOptions:${timer.id}" aria-label="More options for ${title}" aria-expanded="${expanded}">${icon('more', 21)}</button>`}
-                    </div>
-                    ${expanded && !done ? `<div class="flex justify-between mt-2 text-[14px] font-bold">
-                      <button class="min-h-[44px] px-3" data-action="adjustTimer:${timer.id}:-60" ${timer.remainingSeconds <= 60 ? 'disabled' : ''} style="color:var(--diu-accent);">−1 min</button>
-                      <button class="min-h-[44px] px-3" data-action="deleteTimer:${timer.id}" style="color:var(--diu-danger);">Delete timer</button>
-                    </div>` : ''}
-                  </div>`;
-              }).join('')}
-            </div>
-            <button data-action="timersViewCustom" class="diu-btn min-h-[48px] mt-2 flex items-center gap-2 text-[16px] font-bold shrink-0" style="color:var(--diu-accent);">
-              ${icon('plus', 19)} New timer
-            </button>
-          `;
+          body = renderTimerList();
         }
       } else if (state.sheet === 'recipes') {
         if (state.recipesView === 'current') {
@@ -1420,7 +1581,7 @@
       }
       return `
         <div class="absolute inset-0 z-30 flex flex-col justify-end" style="background:var(--diu-shade);" data-action="backdropClose">
-          <div class="sheet-animate rounded-t-[28px] px-5 pt-2.5 pb-7 max-h-[86%] flex flex-col" style="background:var(--diu-bg);box-shadow:0 -12px 32px rgba(0,0,0,0.2);">
+          <div class="${state.sheet === 'timers' ? 'timer-sheet' : 'sheet-animate rounded-t-[28px] px-5 pt-2.5 pb-7'} max-h-[86%] flex flex-col" style="background:var(--diu-bg);box-shadow:0 -12px 32px rgba(0,0,0,0.2);">
             <div class="w-10 h-1 rounded-full mx-auto mb-3 shrink-0" style="background:var(--diu-border);"></div>
             ${body}
           </div>
@@ -1469,6 +1630,12 @@
     }
     // ---------- Outer Chrome & Render ----------
     function renderChrome() {
+      document.querySelectorAll('[data-duration-choice]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.durationChoice === state.durationMode));
+      });
+      document.querySelectorAll('[data-sheet-choice]').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.sheetChoice === state.sheetLayout));
+      });
       document.querySelectorAll('[data-style-choice]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.styleChoice === state.inlineStyle));
       });
@@ -1492,6 +1659,7 @@
       const themes = state.viewMode === 'both' ? ['light', 'dark'] : [state.viewMode];
       const offset = container.querySelector('[data-timer-list]')?.scrollTop || 0;
       container.innerHTML = themes.map(renderPhone).join('');
+      bindDurationEditor(container);
       container.querySelectorAll('[data-timer-list]').forEach(list => { list.scrollTop = offset; });
       if (preserveScroll) {
         container.querySelectorAll('[data-scroll]').forEach((el) => {
@@ -1529,6 +1697,9 @@
         el.textContent = formatShortClock(lead.remainingSeconds);
       });
       for (const timer of state.timers) {
+        document.querySelectorAll(`[data-dial="${timer.id}"]`).forEach(dial => {
+          dial.setAttribute('stroke-dasharray', `${remainingPercent(timer)} 100`);
+        });
         document.querySelectorAll(`[data-inline-id="${timer.id}"]`).forEach(chip => {
           const remaining = remainingPercent(timer);
           chip.style.setProperty('--left', `${remaining}%`);
@@ -1571,6 +1742,27 @@
     }, 1000);
     // ---------- Event Delegation ----------
     document.addEventListener('click', (e) => {
+      const durationButton = e.target.closest('[data-duration-choice]');
+      if (durationButton) {
+        if (state.sheet !== 'timers' || state.timersView !== 'custom') {
+          prepareTimer();
+        }
+        state.durationMode = durationButton.dataset.durationChoice;
+        state.menuOpen = false;
+        state.sheet = 'timers';
+        state.timersView = 'custom';
+        render(true);
+        return;
+      }
+      const layoutButton = e.target.closest('[data-sheet-choice]');
+      if (layoutButton) {
+        state.sheetLayout = layoutButton.dataset.sheetChoice;
+        state.menuOpen = false;
+        state.sheet = 'timers';
+        state.timersView = 'list';
+        render(true);
+        return;
+      }
       const styleButton = e.target.closest('[data-style-choice]');
       if (styleButton) {
         state.inlineStyle = styleButton.dataset.styleChoice;
@@ -1607,8 +1799,17 @@
       }
       const parts = act.split(':');
       const kind = parts[0];
-      if (kind !== 'timerOptions') state.timerOptions = null;
       switch (kind) {
+        case 'closeOptions':
+          closeTimerOptions();
+          break;
+        case 'restartTimer': {
+          const timer = state.timers.find(item => item.id === parts[1]);
+          timer.remainingSeconds = timer.totalSeconds;
+          timer.status = 'running';
+          render(true);
+          break;
+        }
         case 'toggleMenu':
           state.menuOpen = !state.menuOpen;
           render(true);
@@ -1628,11 +1829,12 @@
           render(true);
           break;
         case 'menuTimers':
-          state.menuOpen = false;
-          state.customTimerRecipeId = state.activeRecipeId;
-          state.customTimerLabel = '';
-          state.timersView = state.timers.length ? 'list' : 'custom';
-          state.sheet = 'timers';
+        case 'openTimersSheet':
+          if (state.timers.length) {
+            state.menuOpen = false;
+            state.timersView = 'list';
+            state.sheet = 'timers';
+          } else prepareTimer();
           render(true);
           break;
         case 'menuFinish':
@@ -1642,16 +1844,8 @@
           state.sheet = 'finish';
           render(true);
           break;
-        case 'openTimersSheet':
-          state.menuOpen = false;
-          state.timersView = state.timers.length ? 'list' : 'custom';
-          state.sheet = 'timers';
-          render(true);
-          break;
         case 'timersViewCustom':
-          state.customTimerRecipeId = state.activeRecipeId;
-          state.customTimerLabel = '';
-          state.timersView = 'custom';
+          prepareTimer();
           render(true);
           break;
         case 'timersViewList':
@@ -1677,36 +1871,18 @@
         case 'inlineTimer':
           handleInlineTimerTap(parts[1], Number(parts[2]), parts[3]);
           break;
-        case 'pickRangeDraft':
-          if (state.rangeDraft) {
-            state.rangeDraft.selectedMin = Number(parts[1]);
-            render(true);
-          }
+        case 'suggestDuration': {
+          const minutes = Number(parts[1]);
+          [Math.floor(minutes / 60), minutes % 60, 0].forEach((value,index) => setDurationUnit(index,value));
           break;
-        case 'confirmRangeTimer':
-          if (state.rangeDraft) {
-            const { recipeId, stepIndex, def, selectedMin } = state.rangeDraft;
-            createTimer(recipeId, stepIndex, def.id, def.label, selectedMin);
-            state.rangeDraft = null;
-            state.sheet = null;
-            render(true);
-          }
-          break;
-        case 'setCustomMin':
-          state.customTimerMinutes = Number(parts[1]);
-          render(true);
-          break;
-        case 'stepCustomMin':
-          state.customTimerMinutes = Math.max(1, Math.min(180, state.customTimerMinutes + Number(parts[1])));
-          render(true);
-          break;
-        case 'setCustomRecipe':
-          state.customTimerRecipeId = parts[1];
-          render(true);
-          break;
+        }
         case 'startCustomTimer': {
-          const label = state.customTimerLabel.trim() || `${state.customTimerMinutes} min timer`;
-          createTimer(state.customTimerRecipeId, null, null, label, state.customTimerMinutes);
+          const seconds = customSeconds();
+          if (!seconds) break;
+          const label = state.customTimerLabel.trim() || state.duration.map((value,index) => value ? `${value} ${units[index].short}` : '').filter(Boolean).join(' ') + ' timer';
+          const source = state.timerSource;
+          createTimer(state.customTimerRecipeId, source?.stepIndex ?? null, source?.def.id ?? null, label, seconds);
+          state.timerSource = null;
           state.sheet = null;
           state.timersView = 'list';
           render(true);
@@ -1821,8 +1997,8 @@
           render(true);
           break;
         case 'timerOptions':
-          state.timerOptions = state.timerOptions === parts[1] ? null : parts[1];
-          render(true);
+          closeTimerOptions();
+          openTimerOptions(actionEl, state.timers.find(item => item.id === parts[1]));
           break;
         case 'deleteTimer': {
           const index = state.timers.findIndex(timer => timer.id === parts[1]);
@@ -1873,7 +2049,7 @@
         }
         case 'closeSheet':
           state.sheet = null;
-          state.rangeDraft = null;
+          state.timerSource = null;
           render(true);
           break;
       }
@@ -1910,7 +2086,7 @@
     });
     narrowMQ.addEventListener('change', () => render(true));
 
-    applyPreset('multi');
+    applyPreset('range');
   </script>
 </body>
 </html>

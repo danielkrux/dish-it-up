@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 
 import Button from "~/components/Button";
+import Chip from "~/components/Chip";
 import IconButton from "~/components/IconButton";
-import { Pressable } from "~/components/Pressable";
+import InputBase from "~/components/Inputs/TextInputBase";
 import Text from "~/components/Text";
-import { useAppTheme } from "~/hooks/useThemeConfig";
-import { fontFamilies } from "~/theme/typography";
-import { cn } from "~/utils/tailwind";
 import { formatClock } from "../../timerTypes";
 
 const QUICK_MINUTES = [1, 3, 5, 10, 15, 20, 30];
@@ -21,7 +19,6 @@ export type CustomTimerFormProps = {
 };
 
 function CustomTimerForm({ onStart, onStarted }: CustomTimerFormProps) {
-  const appTheme = useAppTheme();
   const [minutes, setMinutes] = useState(10);
   const [label, setLabel] = useState("");
 
@@ -42,44 +39,26 @@ function CustomTimerForm({ onStart, onStarted }: CustomTimerFormProps) {
         {QUICK_MINUTES.map((m) => {
           const selected = m === minutes;
           return (
-            <Pressable
+            <Chip
+              label={`${m}m`}
+              value={String(m)}
               key={m}
-              haptic="selection"
-              accessibilityRole="button"
-              accessibilityLabel={`${m} minutes`}
-              accessibilityState={{ selected }}
+              isSelected={selected}
               onPress={() => setMinutes(m)}
-              pressedOpacity={0.8}
-              className={cn(
-                "h-9 items-center justify-center rounded-full border px-3.5",
-                selected
-                  ? "border-primary bg-primary"
-                  : "border-border bg-surface",
-              )}
-            >
-              <Text
-                style={{ fontVariant: ["tabular-nums"] }}
-                className={cn(
-                  "font-body-bold text-[13px]",
-                  selected ? "text-on-primary" : "text-foreground",
-                )}
-              >
-                {m}m
-              </Text>
-            </Pressable>
+            />
           );
         })}
       </View>
 
       <View
         style={{ borderCurve: "continuous" }}
-        className="mb-4 flex-row items-center justify-between rounded-2xl border border-border bg-surface p-3"
+        className="mb-4 flex-row items-center justify-between rounded-2xl border border-border p-3"
       >
         <IconButton
           icon="Minus"
           size="md"
           accessibilityLabel="Decrease minutes"
-          className="border border-border bg-background"
+          className="border border-border"
           onPress={() => setMinutes((prev) => Math.max(1, prev - 1))}
         />
         <View className="items-center">
@@ -97,41 +76,19 @@ function CustomTimerForm({ onStart, onStarted }: CustomTimerFormProps) {
           icon="Plus"
           size="md"
           accessibilityLabel="Increase minutes"
-          className="border border-border bg-background"
+          className="border border-border"
           onPress={() => setMinutes((prev) => Math.min(180, prev + 1))}
         />
       </View>
 
-      <Text
-        variant="footnote"
-        weight="bold"
-        tone="secondary"
-        className="mb-1.5"
-      >
-        Label (optional)
-      </Text>
-      <TextInput
-        accessibilityLabel="Timer label"
+      <InputBase
+        label="Label"
         value={label}
         onChangeText={setLabel}
+        containerClassName="mb-4"
+        onSubmitEditing={handleStart}
         placeholder="e.g. Check oven, Rest pasta"
-        placeholderTextColor={appTheme.colors.muted}
-        returnKeyType="done"
-        onSubmitEditing={() => {
-          void handleStart();
-        }}
-        style={{
-          minHeight: 46,
-          borderRadius: 15,
-          borderWidth: 1,
-          borderColor: appTheme.colors.border,
-          backgroundColor: appTheme.colors.surface,
-          color: appTheme.colors.foreground,
-          paddingHorizontal: 14,
-          fontFamily: fontFamilies.body,
-          fontSize: 15,
-          marginBottom: 20,
-        }}
+        accessibilityLabel="Timer label"
       />
 
       <Button
@@ -139,9 +96,7 @@ function CustomTimerForm({ onStart, onStarted }: CustomTimerFormProps) {
         icon="Play"
         variant="primary"
         fullWidth
-        onPress={() => {
-          void handleStart();
-        }}
+        onPress={handleStart}
       />
     </View>
   );
